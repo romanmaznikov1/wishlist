@@ -1,0 +1,55 @@
+name: Публикация на GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Сохранения идут друг за другом: каждая следующая публикация ждёт предыдущую.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Проверить data/wishlist.json
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          try:
+              d = json.load(open('data/wishlist.json', encoding='utf-8'))
+          except Exception as e:
+              print(f'::error file=data/wishlist.json::Файл повреждён: {e}')
+              sys.exit(1)
+          print('Желаний в списке:', len(d.get('wishes', [])))
+          PY
+
+      - name: Собрать файлы сайта
+        run: |
+          mkdir -p _site
+          cp -R index.html 404.html favicon.svg apple-touch-icon.png icon-512.png og-image.png site.webmanifest assets data images _site/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
