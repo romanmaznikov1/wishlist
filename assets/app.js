@@ -1140,7 +1140,7 @@
   // Owner: wishes
   // ===================================================================
 
-  function openEditor(id) {
+  function openEditor(id, shared = null) {
     const existing = id ? findWish(id) : null;
     const isNew = !existing;
     const w = existing ? { ...existing } : normWish({ title: 'x', priority: 2, emoji: '🎁', currency: '' });
@@ -1162,7 +1162,44 @@
     };
 
     let readFor = w.url; // the link that was last read, so paste + change do not read it twice
-    let autoTitle = '';  // what we put into the title, replaced if a better name comes later
+    const auto = { title: '', price: '', image: '', note: '' }; // what we filled in ourselves: a later paste may replace it
+    const FIELDS = { title: '#fTitle', price: '#fPrice', image: '#fImage', note: '#fNote' };
+    // A new link came: what we filled in for the previous one (and the user kept as is) no longer applies.
+    const clearAuto = () => {
+      for (const [key, sel] of Object.entries(FIELDS)) {
+        const el = dlg.querySelector(sel);
+        if (el && auto[key] && el.value === auto[key]) el.value = '';
+        auto[key] = '';
+      }
+      preview();
+    };
+    // Fills a field that is empty (or that we filled before); true if the field took the value.
+    const put = (key, sel, value) => {
+      const el = dlg.querySelector(sel);
+      if (!el || !value || (el.value.trim() && el.value !== auto[key])) return false;
+      el.value = value;
+      auto[key] = value;
+      return true;
+    };
+    // Data from the «В вишлист» shortcut: Safari read the page, so name, price and photo are all there.
+    const applyShared = (o) => {
+      const info = shortcutWish(o);
+      if (info.url) { dlg.querySelector('#fUrl').value = info.url; readFor = info.url; }
+      clearAuto();
+      const got = [];
+      if (put('title', '#fTitle', info.title)) got.push('название');
+      if (put('price', '#fPrice', info.price === null ? '' : String(info.price))) {
+        got.push('цену');
+        if (info.currency) dlg.querySelector('#fCur').value = info.currency;
+      }
+      if (!pending && put('image', '#fImage', info.image)) { got.push('фото'); preview(); }
+      put('note', '#fNote', info.note);
+      const title = dlg.querySelector('#fTitle');
+      const list = got.length > 1 ? `${got.slice(0, -1).join(', ')} и ${got[got.length - 1]}` : got[0];
+      if (got.length) msg(`Подставили ${list}.${info.price === null ? ' Цену впишите сами.' : ''}`, 'ok');
+      else msg(title.value.trim() ? 'Ссылку сохранили.' : 'Ссылку сохранили — впишите название и цену.', 'ok');
+      if (!title.value.trim()) title.focus();
+    };
     const fillFromLink = async (manual = false) => {
       const input = dlg.querySelector('#fUrl');
       const btn = dlg.querySelector('[data-action="autofill"]');
@@ -1171,6 +1208,9 @@
       if (!raw) { if (manual) { msg('Сначала вставьте ссылку на товар', 'err'); input.focus(); } return; }
       if (!manual && raw === readFor) return;
       readFor = raw;
+      const fromSafari = readShortcut(raw);
+      if (fromSafari === false) { msg('Не получилось прочитать данные из Safari — запустите команду ещё раз', 'err'); return; }
+      if (fromSafari) { applyShared(fromSafari); return; }
       btn.disabled = true;
       const label = btn.innerHTML;
       btn.innerHTML = '<span class="spinner"></span>';
@@ -1182,10 +1222,10 @@
       input.value = info.url;
       readFor = info.url;
       const t = dlg.querySelector('#fTitle');
-      const img = dlg.querySelector('#fImage');
+      clearAuto();
       const got = [];
-      if (info.title && (!t.value.trim() || t.value === autoTitle)) { t.value = info.title; autoTitle = info.title; got.push('название'); }
-      if (info.image && !img.value.trim() && !pending) { img.value = info.image; got.push('фото'); preview(); }
+      if (put('title', '#fTitle', info.title)) got.push('название');
+      if (!pending && put('image', '#fImage', info.image)) { got.push('фото'); preview(); }
       const store = storeName(info.url) || 'Магазин';
       const closed = CLOSED_SHOPS.test(hostOf(info.url));
       const rest = closed ? `Фото и цену ${store} не отдаёт: добавьте сами.` : 'Добавьте цену.';
@@ -1266,6 +1306,7 @@
         const urlInput = root.querySelector('#fUrl');
         urlInput.addEventListener('paste', () => setTimeout(() => fillFromLink(), 0));
         urlInput.addEventListener('change', () => fillFromLink());
+        if (shared) applyShared(shared);
         root.querySelector('#fImage').addEventListener('input', () => { pending = null; preview(); });
         root.querySelector('#fFile').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
@@ -1515,6 +1556,115 @@
     return { url, title, image, titleFrom };
   }
 
+  // ===================================================================
+  // «В вишлист»: a shortcut for Safari on iPhone
+  // ===================================================================
+  // Ozon, Wildberries and Маркет show a product only to a real browser. The shortcut runs
+  // shortcutSource() on the product page open in Safari («Выполнить код JavaScript на
+  // веб-странице») and copies the link it returns. Pasted into a new wish (or opened),
+  // that link fills in the name, price and photo. The code is copied as text, so it must
+  // stay self-contained and work on any shop.
+  /* shortcut:start */
+  function shortcutSource(app) {
+    var o = { v: 1, u: location.href, d: document.title };
+    try {
+      var one = function (x) { return Array.isArray(x) ? x[0] : x; };
+      var txt = function (x) { return x === undefined || x === null || typeof x === 'object' ? '' : String(x).replace(/\s+/g, ' ').trim().slice(0, 400); };
+      var meta = function (k) {
+        var e = document.querySelector('meta[property="' + k + '"],meta[name="' + k + '"],meta[itemprop="' + k + '"]');
+        return e ? txt(e.getAttribute('content')) : '';
+      };
+      var abs = function (s) { try { return s ? new URL(s, location.href).href : ''; } catch (e) { return ''; } };
+      var product = null;
+      var scan = function (x) {
+        if (product || !x || typeof x !== 'object') return;
+        if (Array.isArray(x)) { x.forEach(scan); return; }
+        var t = [].concat(x['@type'] || []);
+        if (t.indexOf('Product') >= 0 || t.indexOf('ProductGroup') >= 0) { product = x; return; }
+        scan(x['@graph']);
+        scan(x.mainEntity);
+      };
+      document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+        try { scan(JSON.parse(s.textContent)); } catch (e) { /* not JSON */ }
+      });
+      if (product) {
+        var img = one(product.image);
+        var offer = one(product.offers) || (product.hasVariant && one(one(product.hasVariant).offers));
+        if (offer && !offer.price && !offer.lowPrice && offer.offers) offer = one(offer.offers);
+        var spec = offer && one(offer.priceSpecification);
+        o.n = txt(product.name);
+        o.j = abs(txt(img && typeof img === 'object' ? img.contentUrl || img.url : img));
+        o.p = offer ? txt(offer.price || offer.lowPrice || (spec && spec.price)) : '';
+        o.c = offer ? txt(offer.priceCurrency || (spec && spec.priceCurrency)) : '';
+      }
+      o.t = meta('og:title') || meta('twitter:title');
+      o.i = abs(meta('og:image') || meta('og:image:url') || meta('twitter:image'));
+      if (!o.p) o.p = meta('product:price:amount') || meta('og:price:amount') || meta('price');
+      if (!o.p) {
+        var pe = document.querySelector('[itemprop="price"]');
+        if (pe) o.p = txt(pe.getAttribute('content') || pe.textContent).slice(0, 40);
+      }
+      if (!o.c) o.c = meta('product:price:currency') || meta('og:price:currency') || meta('priceCurrency');
+      var fe = document.querySelector('[class*="inalPrice"],[class*="inal-price"]');
+      if (fe) o.f = txt(fe.textContent).slice(0, 40);
+      if (o.t === o.n) delete o.t;
+      if (o.i) delete o.j;
+      if (o.n && o.p) delete o.d;
+    } catch (e) { /* send at least the link */ }
+    completion(app + '#add=' + encodeURIComponent(JSON.stringify(o)));
+  }
+  /* shortcut:end */
+
+  const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+  const shortcutCode = () => `(${shortcutSource})(${JSON.stringify(appUrl())});`;
+
+  // The data in a link from the shortcut: an object, false if the link is cut off, null if it is not one.
+  function readShortcut(text) {
+    const m = String(text || '').match(/#add=([^\s#]+)/);
+    if (!m) return null;
+    try {
+      const o = JSON.parse(decodeURIComponent(m[1]));
+      return o && typeof o === 'object' && typeof o.u === 'string' ? o : false;
+    } catch {
+      return false;
+    }
+  }
+
+  // What the shortcut found on the page, tidied for the editor.
+  function shortcutWish(o) {
+    const s = (v, n = 400) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const url = safeUrl(cleanShopUrl(s(o.u, 4000)));
+    const wb = /(^|\.)(wildberries\.|wb\.ru$)/.test(hostOf(url));
+    // A shop's own page title, e.g. «Магний цитрат Dr. Zubareva 158906715 купить за 817 ₽ в интернет-магазине Wildberries»
+    const page = s(o.d);
+    const pageName = pageTitle(page.replace(/\s+\d{6,}(?=\s+купить(\s|$))/i, '').replace(/\s+купить(\s.*)?$/i, ''));
+    let title = s(o.n) || (wb && pageName) || pageTitle(s(o.t)) || pageName;
+    let note = '';
+    // Marketplace names list the features after the first comma: keep the name short and the rest as a note.
+    const comma = title.indexOf(', ');
+    if (title.length > 60 && comma >= 12) {
+      note = title.slice(comma + 2);
+      note = `${note.charAt(0).toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}`;
+      title = title.slice(0, comma);
+    }
+    const amount = (v) => {
+      const m = s(v, 80).replace(/\s/g, '').match(/\d+(?:[.,]\d{1,2})?/);
+      const n = m ? Number(m[0].replace(',', '.')) : 0;
+      return n > 0 ? Math.round(n * 100) / 100 : null;
+    };
+    let price = amount(o.p);
+    let currency = s(o.c, 8).toUpperCase().replace(/^RUR$/, 'RUB');
+    if (price === null) {
+      const m = page.match(/за\s+(\d[\d\s]*(?:[.,]\d{1,2})?)\s*(₽|руб)/i);
+      if (m) { price = amount(m[1]); currency = 'RUB'; }
+    }
+    if (price === null && wb && /₽/.test(s(o.f))) { price = amount(o.f); currency = 'RUB'; }
+    const pic = (v) => safeUrl(s(v, 2000).replace(/^http:\/\//i, 'https://'));
+    // Маркет links the original upload (1500×2000 and more): a phone-sized copy is plenty.
+    const image = (pic(o.i) || pic(o.j)).replace(/^(https:\/\/avatars\.mds\.yandex\.net\/get-mpic\/\d+\/[\w-]+)\/orig$/, '$1/600x800');
+    return { url, title: clip(title, 140), note: clip(note, 600), price, currency: CURRENCIES.includes(currency) ? currency : '', image };
+  }
+
   async function deleteWish(id) {
     const w = findWish(id);
     if (!w) return;
@@ -1737,6 +1887,22 @@
           <p class="form-msg" id="fbMsg" hidden style="margin-top:10px"></p>
         </section>
 
+        <section class="settings-section" id="set-shortcut">
+          <h3>🛍 Из Safari в вишлист</h3>
+          <p>Быстрая команда «В вишлист» берёт название, цену и фото прямо со страницы товара — даже с Ozon, Wildberries и Маркета. В Safari нажмите «Поделиться» → «В вишлист», потом здесь «+» и вставьте в поле ссылки.</p>
+          <details>
+            <summary class="link-btn" style="cursor:pointer;margin-bottom:10px">Как собрать команду на iPhone</summary>
+            <ol class="steps">
+              <li>Скопируйте код кнопкой ниже.</li>
+              <li>В приложении «Быстрые команды» нажмите <b>+</b>, затем <b>ⓘ</b> внизу: включите <b>«На странице экспорта»</b> и в строке «Получить» оставьте только <b>«Веб-страницы Safari»</b>.</li>
+              <li>Добавьте действие <b>«Выполнить код JavaScript на веб-странице»</b> и вставьте код вместо примера. Если в действии написано «Веб-страница», нажмите на это слово и выберите <b>«Входные данные быстрой команды»</b>.</li>
+              <li>Добавьте действия <b>«Скопировать в буфер обмена»</b> и <b>«Показать уведомление»</b> с текстом «Вставьте в вишлист». Назовите команду «В вишлист».</li>
+              <li>В «Настройках» → «Приложения» → «Быстрые команды» → «Дополнения» включите <b>«Запуск скриптов»</b>.</li>
+            </ol>
+          </details>
+          <div class="btn-row"><button class="btn btn--soft btn--sm" type="button" data-action="shortcut-copy">${I.copy} Скопировать код</button></div>
+        </section>
+
         <section class="settings-section">
           <h3>🤫 Сюрприз</h3>
           <p>Пока вы в режиме редактирования, брони гостей скрыты — вы не узнаете, кто и что подарит. Переключатель действует до перезагрузки страницы.</p>
@@ -1838,6 +2004,7 @@
           openSettings();
         },
         'fb-copy-rules': () => copyText(FIREBASE_RULES, 'Правила скопированы — вставьте их во вкладку Rules'),
+        'shortcut-copy': () => copyText(shortcutCode(), 'Код скопирован — вставьте его в быструю команду'),
         export: () => {
           const blob = new Blob([`${JSON.stringify(state.data, null, 2)}\n`], { type: 'application/json' });
           const a = document.createElement('a');
@@ -2052,6 +2219,14 @@
   function route() {
     if (!state.data) return;
     const h = location.hash;
+    if (h.startsWith('#add=')) {
+      history.replaceState(null, '', location.pathname + location.search);
+      const shared = readShortcut(h);
+      if (!state.owner) toast('Добавлять желания можно в режиме редактирования');
+      else if (shared) openEditor(null, shared);
+      else toast('Не получилось прочитать данные из Safari', 'err');
+      return;
+    }
     if (h === '#owner') {
       history.replaceState(null, '', location.pathname + location.search);
       if (!state.owner) askOwner();
