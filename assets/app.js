@@ -644,11 +644,11 @@
       ? html`<span class="save-state"><span class="spinner"></span> Сохраняем…</span>`
       : state.dirty
         ? html`<button class="btn btn--save" type="button" data-action="save">💾 Сохранить</button>`
-        : html`<span class="save-state">✓ Всё сохранено</span>`;
+        : html`<span class="save-state" title="Всё сохранено">✓<span class="save-state__text"> Всё сохранено</span></span>`;
     setHTML(bar, html`
-      <div class="wrap">
+      <div class="wrap${state.dirty ? ' is-dirty' : ''}">
         <div class="owner-bar__title">✏️ Режим владельца <small>${state.spoilers ? '· брони видны 👀' : '· брони скрыты 🤫'}</small></div>
-        <button class="btn btn--primary" type="button" data-action="add">${I.plus}<span>Желание</span></button>
+        <button class="btn btn--primary owner-bar__add" type="button" data-action="add" aria-label="Добавить желание">${I.plus}<span class="btn__label--add">Желание</span></button>
         <button class="btn" type="button" data-action="profile" aria-label="Профиль">${I.user}<span class="btn__label--opt">Профиль</span></button>
         <button class="btn" type="button" data-action="settings" aria-label="Настройки">${I.gear}<span class="btn__label--opt">Настройки</span></button>
         ${saveCtl}
@@ -708,7 +708,7 @@
       const hi = Math.max(...prices);
       parts.push(lo === hi ? html`${money(lo, cur)}` : html`от ${money(lo, cur)} до ${money(hi, cur)}`);
     }
-    setHTML(el, parts.map((p, i) => html`${i ? ' · ' : ''}${p}`));
+    setHTML(el, parts.map((p, i) => html`${i ? ' · ' : ''}<span class="stats__part">${p}</span>`));
   }
 
   function renderNotices() {
@@ -787,7 +787,7 @@
       ${cats.map((c) => html`<button class="chip" type="button" data-action="cat" data-cat="${c}" aria-pressed="${state.f.cat === c}">${c} <span class="chip__count">${counts.get(c)}</span></button>`)}`);
     const sym = curSymbol(state.data.profile.currency);
     const priceSel = $('#price');
-    const labels = { any: 'Любая цена', lt3: `до 3 000 ${sym}`, '3to10': `3 000 – 10 000 ${sym}`, gt10: `от 10 000 ${sym}` };
+    const labels = { any: 'Любая цена', lt3: `до 3 тыс. ${sym}`, '3to10': `3–10 тыс. ${sym}`, gt10: `от 10 тыс. ${sym}` };
     setHTML(priceSel, Object.entries(labels).map(([v, l]) => html`<option value="${v}">${l}</option>`));
     priceSel.value = state.f.price;
     $('#sort').value = state.f.sort;
@@ -866,7 +866,7 @@
     if (state.owner) {
       actions = html`<div class="owner-tools">
         <button class="btn btn--soft btn--sm" type="button" data-action="edit" data-id="${w.id}">${I.edit} Изменить</button>
-        <button class="btn btn--green btn--sm" type="button" data-action="done" data-id="${w.id}" title="Отметить исполненным">${I.check} Исполнено</button>
+        <button class="btn btn--green btn--sm" type="button" data-action="done" data-id="${w.id}" title="Отметить исполненным" aria-label="Отметить исполненным">${I.check}<span class="btn__text">Исполнено</span></button>
         ${canMove ? html`<button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="up" data-id="${w.id}" aria-label="Выше">${I.up}</button><button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="down" data-id="${w.id}" aria-label="Ниже">${I.down}</button>` : ''}
       </div>`;
     } else if (!resApi.enabled()) {
@@ -878,7 +878,7 @@
     } else if (r.mine) {
       actions = html`<div class="card__actions"><button class="btn btn--soft" type="button" data-action="unreserve" data-id="${w.id}">Отменить бронь</button>${buy}</div>`;
     } else if (r.group) {
-      actions = html`<div class="card__actions"><button class="btn btn--primary" type="button" data-action="reserve" data-id="${w.id}">🤝 Присоединиться</button>${buy}</div>`;
+      actions = html`<div class="card__actions"><button class="btn btn--primary" type="button" data-action="reserve" data-id="${w.id}">🤝 Скинуться</button>${buy}</div>`;
     } else {
       actions = html`<div class="card__actions"><button class="btn btn--soft" type="button" data-action="open" data-id="${w.id}">Подробнее</button></div>`;
     }
@@ -971,8 +971,12 @@
   let modal = { actions: null, onSubmit: null, onClose: null };
   let pressedOnBackdrop = false;
 
-  function openModal(content, { cls = '', onOpen, onClose, actions, onSubmit, label } = {}) {
+  function openModal(content, { cls = '', onOpen, onClose, actions, onSubmit, label, url } = {}) {
     modal = { actions: actions || null, onSubmit: onSubmit || null, onClose: onClose || null };
+    // A history entry per open sheet: the phone's Back button / swipe closes it instead of leaving the site.
+    const target = url || location.pathname + location.search;
+    if (history.state?.wlModal) history.replaceState({ wlModal: true }, '', target);
+    else history.pushState({ wlModal: true }, '', target);
     dlg.className = `modal ${cls}`.trim();
     if (label) dlg.setAttribute('aria-label', label); else dlg.removeAttribute('aria-label');
     if (dlg.contains(toasts)) document.body.appendChild(toasts);
@@ -990,7 +994,8 @@
     modal = { actions: null, onSubmit: null, onClose: null };
     if (dlg.contains(toasts)) document.body.appendChild(toasts);
     setHTML(dlg, '');
-    if (/^#w=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    // Closed with ✕, Esc or the backdrop: drop our history entry, unless another sheet opened right away.
+    if (history.state?.wlModal) setTimeout(() => { if (!dlg.open && history.state?.wlModal) history.back(); }, 0);
     if (fn) fn();
     parkToasts();
   });
@@ -1156,10 +1161,10 @@
     const store = w.url ? storeName(w.url) : '';
     const created = parseDay(w.createdAt);
     return html`
+      <button class="btn btn--icon detail__close" type="button" data-action="close" aria-label="Закрыть">${I.x}</button>
       <div class="modal__scroll">
         <div class="detail__media media-bg pal-${palette(w)}">
           ${mediaHTML(w)}
-          <button class="btn btn--icon detail__close" type="button" data-action="close" aria-label="Закрыть">${I.x}</button>
         </div>
         <div class="detail__body">
           <div class="detail__meta">
@@ -1192,8 +1197,8 @@
   function openDetail(id, { focus } = {}) {
     const w = findWish(id);
     if (!w || (w.hidden && !state.owner)) return;
-    history.replaceState(null, '', `${location.pathname}${location.search}#w=${id}`);
     openModal(detailHTML(w), {
+      url: `${location.pathname}${location.search}#w=${id}`,
       cls: 'modal--detail',
       label: w.title,
       onOpen(root) {
@@ -2132,8 +2137,18 @@
       return;
     }
     const m = h.match(/^#w=([A-Za-z0-9_-]{1,64})$/);
-    if (m && findWish(m[1])) openDetail(m[1]);
+    if (m && findWish(m[1])) {
+      // Opened from a shared link: keep a clean page entry underneath, so Back just closes the wish.
+      if (!history.state?.wlModal) history.replaceState(null, '', location.pathname + location.search);
+      openDetail(m[1]);
+    }
   }
+
+  window.addEventListener('popstate', () => {
+    if (history.state?.wlModal) return;
+    if ($('#confirm').open) $('#confirm').close();
+    if (dlg.open) dlg.close();
+  });
 
   // ===================================================================
   // Boot

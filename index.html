@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' https://api.github.com https://*.firebaseio.com https://*.firebasedatabase.app https://api.microlink.io http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Мой вишлист</title>
@@ -77,9 +77,9 @@
         </div>
         <select class="select" id="sort" aria-label="Сортировка">
           <option value="manual">По порядку</option>
-          <option value="hot">Сначала «очень хочу»</option>
-          <option value="cheap">Сначала дешевле</option>
-          <option value="expensive">Сначала дороже</option>
+          <option value="hot">По важности</option>
+          <option value="cheap">Подешевле</option>
+          <option value="expensive">Подороже</option>
           <option value="new">Сначала новые</option>
         </select>
         <select class="select" id="price" aria-label="Цена">
