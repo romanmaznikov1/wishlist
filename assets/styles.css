@@ -215,8 +215,9 @@ img + .emoji { display: none; }
 .card.is-hidden-wish .card__media { box-shadow: inset 0 0 0 1.5px #c7c7cc; }
 .card.is-hidden-wish .card__media > :not(.tag) { opacity: .5; }
 
-/* owner: "add" tile */
-.card--add .card__media { background: transparent; box-shadow: inset 0 0 0 1.5px #d1d1d6; color: var(--muted); }
+/* owner: "add" tile. A <button>: older Safari (seen on iOS 18) shrinks its children to their content, so give explicit widths */
+.card--add { width: 100%; }
+.card--add .card__media { width: 100%; background: transparent; box-shadow: inset 0 0 0 1.5px #d1d1d6; color: var(--muted); }
 .card--add .card__media svg { width: 34px; height: 34px; }
 .card--add .card__title { color: var(--muted); }
 
@@ -352,13 +353,17 @@ dialog.modal {
   box-shadow: 0 24px 70px rgba(0, 0, 0, .25);
   overflow: hidden;
 }
+/* the sheet itself takes focus on open (autofocus), so it never wears the focus ring;
+   older Safari would otherwise ring the first button after a plain tap */
+dialog.modal:focus-visible { box-shadow: 0 24px 70px rgba(0, 0, 0, .25); }
 dialog.modal--wide { width: min(680px, calc(100vw - 32px)); }
 dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in .22s cubic-bezier(.2, .9, .3, 1); }
 dialog::backdrop { background: rgba(0, 0, 0, .4); animation: fade-in .2s ease; }
 @keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-.modal__scroll { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+/* flex-basis auto, not 0: older Safari (seen on iOS 18) sizes the dialog without the flexed content and collapses the sheet to nothing */
+.modal__scroll { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
 .modal__head { display: flex; align-items: center; gap: 12px; padding: 18px 20px 4px; }
 .modal__title { margin: 0; flex: 1; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .modal__close { flex: none; width: 34px; min-height: 34px; margin-right: -6px; border-radius: 50%; --btn-bg: var(--fill); }
@@ -366,7 +371,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .4); animation: fade-in .2s ease; }
 .modal__body { padding: 14px 20px 22px; }
 .modal__foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 12px 20px 18px; border-top: .5px solid var(--separator); background: var(--bg); }
 .modal__foot .spacer { margin-right: auto; }
-.modal-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.modal-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 
 /* round ✕ floating over the top of a sheet */
 .float-close {

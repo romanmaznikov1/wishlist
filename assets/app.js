@@ -748,6 +748,10 @@
   let modal = { actions: null, onSubmit: null, onClose: null };
   let pressedOnBackdrop = false;
 
+  // Focus a field when a sheet opens, but not on touch screens: there the focus lands during the
+  // slide-in, iOS Safari pans the page by the animation offset and the field ends up off-screen.
+  const focusOnOpen = (el, opts) => { if (el && !matchMedia('(pointer: coarse)').matches) el.focus(opts); };
+
   function openModal(content, { cls = '', onOpen, onClose, actions, onSubmit, label, url } = {}) {
     modal = { actions: actions || null, onSubmit: onSubmit || null, onClose: onClose || null };
     // A history entry per open sheet: the phone's Back button / swipe closes it instead of leaving the site.
@@ -759,6 +763,7 @@
     if (label) dlg.setAttribute('aria-label', label); else dlg.removeAttribute('aria-label');
     if (dlg.contains(toasts)) document.body.appendChild(toasts);
     setHTML(dlg, content);
+    dlg.setAttribute('autofocus', ''); // focus the sheet itself, not its first button
     if (!dlg.open) dlg.showModal();
     parkToasts();
     dlg.querySelector('.modal__scroll')?.scrollTo(0, 0);
@@ -808,8 +813,9 @@
       $$('button', d).forEach((b) => b.addEventListener('click', () => finish(b.value === 'yes')));
       d.oncancel = (e) => { e.preventDefault(); finish(false); };
       d.onclose = () => finish(false);
+      d.setAttribute('autofocus', '');
       d.showModal();
-      d.querySelector('button[value="yes"]').focus();
+      focusOnOpen(d.querySelector('button[value="yes"]'));
     });
   }
 
@@ -1302,7 +1308,7 @@
       cls: 'modal--wide',
       onOpen(root) {
         preview();
-        (isNew ? root.querySelector('#fUrl') : root.querySelector('#fTitle'))?.focus();
+        focusOnOpen(isNew ? root.querySelector('#fUrl') : root.querySelector('#fTitle'));
         const urlInput = root.querySelector('#fUrl');
         urlInput.addEventListener('paste', () => setTimeout(() => fillFromLink(), 0));
         urlInput.addEventListener('change', () => fillFromLink());
@@ -1928,7 +1934,7 @@
         if (focus) {
           const sec = root.querySelector(`#set-${focus}`);
           sec?.scrollIntoView({ block: 'start' });
-          sec?.querySelector('input')?.focus({ preventScroll: true });
+          focusOnOpen(sec?.querySelector('input'), { preventScroll: true });
         }
         root.querySelector('#spoilerSwitch').addEventListener('change', async (e) => {
           if (e.target.checked) {
