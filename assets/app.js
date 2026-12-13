@@ -84,7 +84,7 @@
   const DATA_PATH = 'data/wishlist.json';
   const POLL_MS = 30000;
   const CURRENCIES = ['RUB', 'USD', 'EUR', 'KZT', 'BYN'];
-  const EMOJIS = ['🎁', '🎧', '📚', '☕', '🎲', '🧣', '⌚', '🎈', '💄', '👟', '🎮', '📷', '🌿', '🍷', '✈️', '🎨', '🧸', '💍', '🖋️', '🧴', '🎟️', '🛋️', '🚲', '🎸', '🧘', '🍫', '🕯️', '💻', '📱', '🏕️'];
+  const EMOJIS = ['🎁', '🎧', '📚', '☕', '🎲', '🧣', '⌚', '🎈', '💄', '👟', '🎮', '📷', '🌿', '🍷', '✈️', '🎨', '🧸', '💍', '🖋️', '🧴', '🎟️', '🛋️', '🚲', '🎸', '🧘', '🍫', '🕯️', '💻', '📱', '🏕️', '🪒', '🔪', '💊', '🧪'];
   const PRIORITY = {
     3: { label: 'Очень хочу', icon: '🔥' },
     2: { label: 'Хочу', icon: '' },
@@ -768,6 +768,8 @@
   function closeModal() { if (dlg.open) dlg.close(); }
 
   dlg.addEventListener('close', () => {
+    // The event is queued: if another sheet opened in the meantime, it must keep its content.
+    if (dlg.open) return;
     const fn = modal.onClose;
     modal = { actions: null, onSubmit: null, onClose: null };
     if (dlg.contains(toasts)) document.body.appendChild(toasts);
@@ -1159,6 +1161,42 @@
       el.textContent = text || '';
     };
 
+    let readFor = w.url; // the link that was last read, so paste + change do not read it twice
+    let autoTitle = '';  // what we put into the title, replaced if a better name comes later
+    const fillFromLink = async (manual = false) => {
+      const input = dlg.querySelector('#fUrl');
+      const btn = dlg.querySelector('[data-action="autofill"]');
+      if (!input || !btn) return;
+      const raw = input.value.trim();
+      if (!raw) { if (manual) { msg('Сначала вставьте ссылку на товар', 'err'); input.focus(); } return; }
+      if (!manual && raw === readFor) return;
+      readFor = raw;
+      btn.disabled = true;
+      const label = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span>';
+      msg('Смотрим, что за товар…', 'info');
+      let info = null;
+      try { info = await readLink(raw); } finally { btn.disabled = false; btn.innerHTML = label; }
+      if (!dlg.contains(input)) return; // the editor was closed meanwhile
+      if (!info) { msg('Не нашли ссылку — проверьте, что вставилось', 'err'); return; }
+      input.value = info.url;
+      readFor = info.url;
+      const t = dlg.querySelector('#fTitle');
+      const img = dlg.querySelector('#fImage');
+      const got = [];
+      if (info.title && (!t.value.trim() || t.value === autoTitle)) { t.value = info.title; autoTitle = info.title; got.push('название'); }
+      if (info.image && !img.value.trim() && !pending) { img.value = info.image; got.push('фото'); preview(); }
+      const store = storeName(info.url) || 'Магазин';
+      const closed = CLOSED_SHOPS.test(hostOf(info.url));
+      const rest = closed ? `Фото и цену ${store} не отдаёт: добавьте сами.` : 'Добавьте цену.';
+      if (got.length && info.titleFrom === 'page') msg(`Готово: подставили ${got.join(' и ')}. Проверьте и добавьте цену.`, 'ok');
+      else if (got.includes('название')) msg(`${info.titleFrom === 'link' ? 'Название взяли из ссылки — поправьте, если нужно.' : 'Подставили название.'} ${rest}`, 'ok');
+      else if (got.length) msg(`Подставили ${got.join(' и ')}. Добавьте цену.`, 'ok');
+      else if (t.value.trim()) msg('Ссылку сохранили.', 'ok');
+      else msg(`${store} не отдаёт данные о товаре — впишите название и цену.`, closed ? 'info' : 'err');
+      if (!t.value.trim()) t.focus();
+    };
+
     openModal(html`
       <div class="modal__head"><h2 class="modal__title" id="modalTitle">${isNew ? 'Новое желание' : 'Редактировать желание'}</h2>${closeBtn()}</div>
       <form class="modal-form" id="wishForm" novalidate>
@@ -1166,10 +1204,10 @@
           <div class="field">
             <label for="fUrl">Ссылка на товар</label>
             <div class="input-group">
-              <input class="input" id="fUrl" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://…" value="${w.url}">
+              <input class="input" id="fUrl" name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ozon, Wildberries, Маркет…" value="${w.url}">
               <button class="btn btn--soft" type="button" data-action="autofill">✨ Заполнить</button>
             </div>
-            <p class="field__hint">Вставьте ссылку и нажмите «Заполнить» — попробуем подтянуть название и картинку. Ozon и Wildberries данные обычно не отдают — тогда заполните вручную.</p>
+            <p class="field__hint">Вставьте ссылку из магазина — заполним всё, что получится.</p>
           </div>
           <p class="form-msg" id="editorMsg" hidden></p>
           <div class="field">
@@ -1225,6 +1263,9 @@
       onOpen(root) {
         preview();
         (isNew ? root.querySelector('#fUrl') : root.querySelector('#fTitle'))?.focus();
+        const urlInput = root.querySelector('#fUrl');
+        urlInput.addEventListener('paste', () => setTimeout(() => fillFromLink(), 0));
+        urlInput.addEventListener('change', () => fillFromLink());
         root.querySelector('#fImage').addEventListener('input', () => { pending = null; preview(); });
         root.querySelector('#fFile').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
@@ -1251,31 +1292,7 @@
           preview();
         },
         'img-clear': () => { pending = null; dlg.querySelector('#fImage').value = ''; preview(); },
-        autofill: async (btn) => {
-          const input = dlg.querySelector('#fUrl');
-          let url = input.value.trim();
-          if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
-          if (!safeUrl(url)) { msg('Сначала вставьте ссылку на товар', 'err'); input.focus(); return; }
-          input.value = url;
-          btn.disabled = true;
-          const label = btn.innerHTML;
-          btn.innerHTML = '<span class="spinner"></span>';
-          msg('Ищем название и картинку…', 'info');
-          try {
-            const info = await autofill(url);
-            const t = dlg.querySelector('#fTitle');
-            const img = dlg.querySelector('#fImage');
-            const filled = [];
-            if (info.title && !t.value.trim()) { t.value = info.title; filled.push('название'); }
-            if (info.image && !img.value.trim() && !pending) { img.value = info.image; filled.push('картинку'); preview(); }
-            msg(filled.length ? `Готово: подставили ${filled.join(' и ')}. Проверьте и добавьте цену.` : 'Поля уже заполнены — ничего не меняли.', 'ok');
-          } catch {
-            msg('Магазин не отдал данные о товаре — заполните название и цену вручную.', 'err');
-          } finally {
-            btn.disabled = false;
-            btn.innerHTML = label;
-          }
-        },
+        autofill: () => fillFromLink(true),
       },
       onSubmit: async (form) => {
         const fd = new FormData(form);
@@ -1285,8 +1302,11 @@
         const price = num(priceRaw);
         if (priceRaw && price === null) { msg('Цена должна быть числом, например 4990', 'err'); form.elements.price.focus(); return; }
         let url = String(fd.get('url') || '').trim();
-        if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
-        if (url && !safeUrl(url)) { msg('Ссылка выглядит неправильно', 'err'); form.elements.url.focus(); return; }
+        if (url) {
+          const found = extractLink(url).url;
+          if (!found) { msg('Ссылка выглядит неправильно', 'err'); form.elements.url.focus(); return; }
+          url = cleanShopUrl(found);
+        }
         let image = String(fd.get('image') || '').trim();
         if (image && !safeUrl(image, true)) { msg('Ссылка на картинку должна начинаться с https://', 'err'); form.elements.image.focus(); return; }
 
@@ -1327,23 +1347,172 @@
     });
   }
 
-  async function autofill(url) {
+  // ===================================================================
+  // Shop links: tidy the link and take what it tells about the product
+  // ===================================================================
+
+  // Ozon, Wildberries and Яндекс Маркет answer automated requests with a captcha,
+  // so their pages cannot be read from here: what we know comes from the link itself.
+  const CLOSED_SHOPS = /(^|\.)(ozon\.|wildberries\.|wb\.ru$)|(^|\.)market\.yandex\./;
+  const TRACKING_PARAM = /^(utm_\w+|yclid|ysclid|gclid|fbclid|_openstat|erid|clid|from|share\w*|ref|referrer|spm|scm|aff_\w+|_bta_\w+)$/i;
+  const BLOCKED_TEXT = /проверяем браузер|no connection|access denied|доступ ограничен|just a moment|attention required|captcha|are you a robot|не робот|security check|forbidden|страница не найдена|page not found/i;
+
+  const hostOf = (u) => { try { return new URL(u).hostname.replace(/^(www|m)\./, ''); } catch { return ''; } };
+
+  // Finds the link in what was pasted: a bare link or a whole message from «Поделиться».
+  function extractLink(text) {
+    const s = String(text || '').trim();
+    const m = s.match(/https?:\/\/[^\s<>"«»]+/i) || s.match(/(?:^|\s)((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/[^\s<>"«»]*)/i);
+    if (!m) return { url: !/\s/.test(s) && /\.[a-z]{2,}$/i.test(s) ? safeUrl(`https://${s}`) : '', text: '' };
+    const link = (m[1] || m[0]).replace(/[),.;!?»]+$/, '');
+    const rest = s.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+    return { url: safeUrl(/^https?:\/\//i.test(link) ? link : `https://${link}`), text: rest };
+  }
+
+  // A product name from the words around a shared link («Посмотрите, что я нашёл: … https://…»).
+  function textTitle(text) {
+    const t = String(text || '')
+      .replace(/^[^:]{0,40}(посмотри|смотри|глянь|зацени|нашёл|нашел|нашла)[^:]{0,40}:\s*/i, '')
+      .replace(/\s*[—–-]\s*(купить|по выгодной|в интернет-магазине|на ozon|на wildberries|на яндекс).*$/i, '')
+      .replace(/^[\s«"—–:-]+|[\s»"—–:,-]+$/g, '')
+      .trim();
+    return (t.match(/[a-zа-яё]/gi) || []).length >= 4 && !/^(купить|ссылка|смотри|вот|товар|подарок)$/i.test(t) ? clip(t, 140) : '';
+  }
+
+  // Drops tracking parameters so the saved link is short and opens the product directly.
+  function cleanShopUrl(url) {
+    let u;
+    try { u = new URL(url); } catch { return url; }
+    const host = u.hostname.replace(/^(www|m)\./, '');
+    const keepOnly = (names) => [...u.searchParams.keys()].forEach((k) => { if (!names.includes(k)) u.searchParams.delete(k); });
+    if (/(^|\.)(ozon\.|aliexpress\.)/.test(host)) keepOnly([]);
+    else if (/(^|\.)(wildberries\.|wb\.ru$)/.test(host)) keepOnly(['size']);
+    else if (/(^|\.)market\.yandex\./.test(host)) keepOnly(['sku']);
+    else [...u.searchParams.keys()].forEach((k) => { if (TRACKING_PARAM.test(k)) u.searchParams.delete(k); });
+    if (CLOSED_SHOPS.test(host)) u.hash = '';
+    return u.href;
+  }
+
+  // Ozon, Маркет and a few others put the product name, transliterated, into the address.
+  const SLUG_RULES = [
+    [/(^|\.)ozon\./, /^\/product\/([a-z0-9-]+?)-\d{5,}\/?$/],
+    [/(^|\.)market\.yandex\./, /^\/(?:card\/|product--)([a-z0-9-]+)\/\d+/],
+    [/(^|\.)megamarket\./, /^\/catalog\/details\/([a-z0-9-]+?)-\d{6,}\/?$/],
+    [/(^|\.)mvideo\./, /^\/products\/([a-z0-9-]+?)-\d{6,}\/?$/],
+    [/(^|\.)citilink\./, /^\/product\/([a-z0-9-]+?)-\d{5,}\/?$/],
+    [/(^|\.)dns-shop\./, /^\/product\/[0-9a-f]{8,}\/([a-z0-9-]+)\/?$/],
+  ];
+
+  function slugTitle(url) {
+    let u;
+    try { u = new URL(url); } catch { return ''; }
+    const host = u.hostname.replace(/^(www|m)\./, '');
+    const rule = SLUG_RULES.find(([h]) => h.test(host));
+    const m = rule && u.pathname.toLowerCase().match(rule[1]);
+    return m ? clip(translitTitle(m[1]), 140) : '';
+  }
+
+  const LATIN_CASE = {
+    iphone: 'iPhone', ipad: 'iPad', airpods: 'AirPods', macbook: 'MacBook', imac: 'iMac', playstation: 'PlayStation', xbox: 'Xbox',
+    oneplus: 'OnePlus', gopro: 'GoPro', jbl: 'JBL', hp: 'HP', msi: 'MSI', dji: 'DJI', lg: 'LG', lego: 'LEGO', ikea: 'IKEA', asus: 'ASUS',
+    se: 'SE', hyperx: 'HyperX', tws: 'TWS', usb: 'USB', led: 'LED', wifi: 'Wi-Fi', ssd: 'SSD', nfc: 'NFC', anc: 'ANC',
+  };
+  const LATIN_WORDS = new Set(('apple watch pro max plus ultra mini air lite samsung galaxy xiaomi redmi poco huawei honor realme google pixel '
+    + 'sony nintendo switch dyson philips braun bosch siemens tefal rowenta moulinex krups nespresso delonghi kitfort polaris redmond vitek '
+    + 'scarlett kenwood smeg marshall bose sennheiser logitech razer acer lenovo dell canon nikon fujifilm instax kindle garmin amazfit '
+    + 'nike adidas puma reebok asics converse vans clinique lancome dior chanel guerlain shiseido cerave vichy bioderma stanley thermos '
+    + 'zwilling fiskars tescoma yandex').split(' '));
+  const UNITS = { gb: 'ГБ', tb: 'ТБ', mb: 'МБ', ml: 'мл', l: 'л', kg: 'кг', g: 'г', mm: 'мм', sm: 'см', vt: 'Вт', w: 'Вт', mach: 'мАч', mah: 'мАч', sht: 'шт' };
+  const CYR_PAIRS = [['shch', 'щ'], ['sch', 'щ'], ['tsk', 'тск'], ['zh', 'ж'], ['kh', 'х'], ['ts', 'ц'], ['ch', 'ч'], ['sh', 'ш'], ['yu', 'ю'], ['ya', 'я'], ['ye', 'е'], ['yo', 'йо']];
+  const CYR = { a: 'а', b: 'б', v: 'в', g: 'г', d: 'д', e: 'е', z: 'з', i: 'и', j: 'й', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', r: 'р', s: 'с', t: 'т', u: 'у', f: 'ф', h: 'х', c: 'к', w: 'в', x: 'кс', q: 'к' };
+
+  function cyr(w) {
+    let out = '';
+    for (let i = 0; i < w.length;) {
+      const pair = CYR_PAIRS.find(([lat]) => w.startsWith(lat, i));
+      if (pair) { out += pair[1]; i += pair[0].length; continue; }
+      out += w[i] === 'y' ? (!out || 'аеёиоуыэюя'.includes(out.at(-1)) ? 'й' : 'ы') : (CYR[w[i]] ?? w[i]);
+      i += 1;
+    }
+    return w[0] === 'e' && !/^e(da|zhedn|mkost|sli|zh)/.test(w) ? `э${out.slice(1)}` : out;
+  }
+
+  function translitTitle(slug) {
+    const words = slug.split('-').filter(Boolean);
+    const out = words.map((w, i) => {
+      if (LATIN_CASE[w]) return LATIN_CASE[w];
+      if (LATIN_WORDS.has(w)) return w === 'yandex' ? 'Яндекс' : w[0].toUpperCase() + w.slice(1);
+      const withUnit = w.match(/^(\d+)([a-z]+)$/);
+      if (withUnit && UNITS[withUnit[2]]) return `${withUnit[1]} ${UNITS[withUnit[2]]}`;
+      if (/\d/.test(w)) return w.toUpperCase();
+      if (UNITS[w] && /^\d+$/.test(words[i - 1] || '')) return UNITS[w];
+      return cyr(w);
+    }).join(' ');
+    return out ? out[0].toUpperCase() + out.slice(1) : '';
+  }
+
+  // Яндекс Маркет shows the preview service a captcha whose address carries the product link (base64 in retpath).
+  function yandexRetpath(u) {
+    const m = /^https:\/\/market\.yandex\.[a-z]+\/showcaptcha\?.*?[?&]retpath=([^&]+)/.exec(u || '');
+    if (!m) return '';
+    try {
+      let b = decodeURIComponent(m[1]).replace(/_[0-9a-f]{32}$/, '').replace(/-/g, '+').replace(/_/g, '/');
+      b += '='.repeat((4 - (b.length % 4)) % 4);
+      const back = new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)));
+      return /^https:\/\/market\.yandex\.[a-z]+\//.test(back) ? safeUrl(back) : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function pageTitle(raw) {
+    let title = String(raw || '').trim();
+    const first = title.split(/\s+[|—–]\s+/)[0].trim();
+    if (first.length >= 6) title = first;
+    return clip(title
+      .replace(/\s+-\s+(купить|цена|цены|отзывы|характеристики|интернет-магазин).*$/i, '')
+      .replace(/^купить\s+/i, '')
+      .trim(), 140);
+  }
+
+  // The open web: ask the link-preview service for the page title and picture.
+  async function previewLink(url) {
     const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`, { cache: 'no-store' });
     const j = await r.json();
     const d = j && j.status === 'success' ? j.data : null;
     if (!d) throw new Error('no data');
-    const text = `${d.title || ''} ${d.description || ''}`;
-    const blocked = (d.statusCode && d.statusCode >= 400)
-      || /проверяем браузер|no connection|access denied|доступ ограничен|just a moment|attention required|captcha|are you a robot|не робот|security check|forbidden|страница не найдена|page not found/i.test(text);
+    const finalUrl = String(d.url || '');
+    const back = yandexRetpath(finalUrl);
+    if (back) return { url: back, title: '', image: '' };
+    const blocked = (d.statusCode && d.statusCode >= 400) || /showcaptcha|captcha|challenge/i.test(finalUrl) || BLOCKED_TEXT.test(`${d.title || ''} ${d.description || ''}`);
     if (blocked) throw new Error('blocked');
-    let title = String(d.title || '').trim();
-    const first = title.split(/\s+[|—–]\s+/)[0].trim();
-    if (first.length >= 6) title = first;
-    title = title
-      .replace(/\s+-\s+(купить|цена|цены|отзывы|характеристики|интернет-магазин).*$/i, '')
-      .replace(/^купить\s+/i, '')
-      .trim();
-    return { title: clip(title, 140), image: safeUrl(d.image?.url) };
+    return { url: safeUrl(finalUrl), title: pageTitle(d.title), image: safeUrl(d.image?.url) };
+  }
+
+  // Everything we can learn from a pasted link: { url, title, image, titleFrom: 'text' | 'link' | 'page' | '' }.
+  async function readLink(pasted) {
+    const { url: found, text } = extractLink(pasted);
+    if (!found) return null;
+    let url = cleanShopUrl(found);
+    let title = textTitle(text);
+    let titleFrom = title ? 'text' : '';
+    if (!title && (title = slugTitle(url))) titleFrom = 'link';
+    let image = '';
+    const host = hostOf(url);
+    const shortYandex = /(^|\.)market\.yandex\./.test(host) && /^\/cc\//.test(new URL(url).pathname);
+    if (!CLOSED_SHOPS.test(host) || shortYandex) {
+      try {
+        const info = await previewLink(url);
+        if (shortYandex && info.url) {
+          url = cleanShopUrl(info.url);
+          if (!title && (title = slugTitle(url))) titleFrom = 'link';
+        } else {
+          if (info.title && titleFrom !== 'text') { title = info.title; titleFrom = 'page'; }
+          image = info.image;
+        }
+      } catch { /* the page could not be read: keep what the link gave */ }
+    }
+    return { url, title, image, titleFrom };
   }
 
   async function deleteWish(id) {
