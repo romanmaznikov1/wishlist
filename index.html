@@ -6,117 +6,73 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' https://api.github.com https://*.firebaseio.com https://*.firebasedatabase.app https://api.microlink.io http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Мой вишлист</title>
-  <meta name="description" content="Мой список желаний: выберите подарок и отметьте его, чтобы подарки не повторялись.">
+  <meta name="description" content="Мой список желаний — подарки, которые меня порадуют.">
   <meta name="wishlist:repo" content="romanmaznikov1/wishlist">
   <meta name="wishlist:branch" content="main">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
-  <meta property="og:title" content="Мой вишлист 🎁">
-  <meta property="og:description" content="Выберите подарок и нажмите «Подарю» — так никто не купит одно и то же.">
+  <meta property="og:title" content="Мой вишлист">
+  <meta property="og:description" content="Подарки, которые меня порадуют 🎁">
   <meta property="og:url" content="https://romanmaznikov1.github.io/wishlist/">
-  <meta property="og:image" content="https://romanmaznikov1.github.io/wishlist/og-image.png">
+  <meta property="og:image" content="https://romanmaznikov1.github.io/wishlist/og-image.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
 
-  <meta name="theme-color" content="#fbf7f2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14110e" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="manifest" href="site.webmanifest">
+  <!-- Как приложение на экране «Домой» iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Вишлист">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <link rel="manifest" href="site.webmanifest?v=2">
 
-  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/styles.css">
-  <script src="assets/theme.js"></script>
-  <script src="assets/app.js" defer></script>
+  <link rel="stylesheet" href="assets/styles.css?v=2">
+  <script src="assets/app.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#wishes">Перейти к желаниям</a>
 
-  <div class="owner-bar" id="ownerBar" hidden></div>
+  <div class="navbar" id="navbar" aria-hidden="true">
+    <button class="navbar__title" id="navTitle" type="button" data-action="to-top" tabindex="-1">Мой вишлист</button>
+  </div>
 
-  <header class="hero">
-    <div class="wrap">
-      <div class="hero__top">
-        <div class="who" id="who">
-          <div class="avatar" aria-hidden="true">🎁</div>
-        </div>
-        <div class="hero__actions">
-          <button class="btn" type="button" data-action="share" aria-label="Поделиться вишлистом">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
-            <span class="btn__label">Поделиться</span>
-          </button>
-          <button class="btn btn--icon" type="button" data-action="theme" id="themeBtn" aria-label="Сменить тему"></button>
-        </div>
-      </div>
-
-      <div class="hero__main">
-        <h1 class="hero__title" id="title">Мой вишлист</h1>
-        <p class="hero__bio" id="bio" hidden></p>
-        <div class="hero__meta">
-          <div id="eventPill" hidden></div>
-          <div class="stats" id="stats"></div>
-        </div>
+  <header class="top page">
+    <div class="top__row">
+      <h1 class="top__title" id="topTitle">
+        <svg class="top__heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 20.6c-.3 0-.6-.1-.8-.3C7.6 17.2 2.5 13.4 2.5 8.7 2.5 5.8 4.8 3.5 7.6 3.5c1.8 0 3.4.9 4.4 2.4 1-1.5 2.6-2.4 4.4-2.4 2.8 0 5.1 2.3 5.1 5.2 0 4.7-5.1 8.5-8.7 11.6-.2.2-.5.3-.8.3z"/></svg>
+        <span id="title">Мой вишлист</span>
+      </h1>
+      <div class="top__actions">
+        <button class="icon-btn" type="button" data-action="share" aria-label="Поделиться вишлистом">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 2.5v11"/><path d="M8.5 6L12 2.5 15.5 6"/></svg>
+        </button>
+        <button class="avatar-btn" id="avatarBtn" type="button" data-action="menu" aria-label="О вишлисте"><span class="avatar"><span>🎁</span></span></button>
       </div>
     </div>
+    <p class="top__count" id="count"></p>
   </header>
 
-  <main class="wrap" id="main">
+  <main class="main page" id="main">
     <div id="notices"></div>
-    <section class="howto" id="howto" hidden aria-label="Как выбрать подарок"></section>
-    <section class="hints" id="hints" hidden></section>
-
-    <div class="toolbar" id="toolbar" hidden>
-      <div class="toolbar__row">
-        <div class="search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input class="input" id="q" type="search" placeholder="Найти желание" aria-label="Поиск по желаниям" autocomplete="off" enterkeyhint="search">
-        </div>
-        <select class="select" id="sort" aria-label="Сортировка">
-          <option value="manual">По порядку</option>
-          <option value="hot">По важности</option>
-          <option value="cheap">Подешевле</option>
-          <option value="expensive">Подороже</option>
-          <option value="new">Сначала новые</option>
-        </select>
-        <select class="select" id="price" aria-label="Цена">
-          <option value="any">Любая цена</option>
-        </select>
-      </div>
-      <div class="toolbar__row">
-        <div class="chips" id="chips" role="group" aria-label="Категории"></div>
-        <label class="switch" id="freeSwitch" hidden>
-          <input type="checkbox" id="free">
-          <span class="switch__track" aria-hidden="true"></span>
-          Только свободные
-        </label>
-      </div>
-    </div>
-
     <div class="grid" id="wishes"></div>
-
-    <section class="done" id="done" hidden></section>
+    <section class="done" id="done" hidden aria-label="Исполненные желания"></section>
   </main>
 
-  <footer class="footer">
-    <div class="wrap">
-      <span>🎁 Мой вишлист · <span id="footYear"></span></span>
-      <div class="footer__links">
-        <button class="link-btn" type="button" data-action="share">Поделиться</button>
-        <button class="link-btn" type="button" data-action="owner-toggle" id="ownerLink">Я владелец</button>
-      </div>
-    </div>
-  </footer>
+  <div class="savebar" id="savebar" hidden></div>
 
   <dialog class="modal" id="modal" aria-labelledby="modalTitle"></dialog>
   <dialog class="modal modal--narrow" id="confirm" aria-labelledby="confirmTitle"></dialog>
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
   <noscript>
-    <div class="wrap"><p class="notice">Чтобы увидеть вишлист, включите JavaScript в браузере.</p></div>
+    <p class="page" style="padding-top:24px">Чтобы увидеть вишлист, включите JavaScript в браузере.</p>
   </noscript>
 </body>
 </html>

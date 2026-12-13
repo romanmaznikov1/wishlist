@@ -1,8 +1,8 @@
 /*!
  * Мой вишлист — персональный вишлист для GitHub Pages.
- * Без сборки и зависимостей (QR-библиотека подгружается только по требованию).
+ * Без сборки и зависимостей.
  *
- * Данные:  data/wishlist.json — редактируются прямо с сайта (режим владельца → GitHub API).
+ * Данные:  data/wishlist.json — редактируются прямо с сайта (режим редактирования → GitHub API).
  * Брони:   Firebase Realtime Database через REST (адрес базы хранится в wishlist.json → settings.firebaseUrl).
  */
 (() => {
@@ -29,9 +29,7 @@
 
   const svg = (d) => raw(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`);
   const I = {
-    share: svg('<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>'),
-    moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
-    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    share: svg('<path d="M8.5 9.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 2.5v11"/><path d="M8.5 6L12 2.5 15.5 6"/>'),
     ext: svg('<path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>'),
     edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'),
@@ -42,10 +40,9 @@
     x: svg('<path d="M18 6L6 18M6 6l12 12"/>'),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     copy: svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
-    link: svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
     user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
     undo: svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>'),
-    search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+    heart: raw('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 20.6c-.3 0-.6-.1-.8-.3C7.6 17.2 2.5 13.4 2.5 8.7 2.5 5.8 4.8 3.5 7.6 3.5c1.8 0 3.4.9 4.4 2.4 1-1.5 2.6-2.4 4.4-2.4 2.8 0 5.1 2.3 5.1 5.2 0 4.7-5.1 8.5-8.7 11.6-.2.2-.5.3-.8.3z"/></svg>'),
   };
 
   // ===================================================================
@@ -143,7 +140,6 @@
     res: {},               // reservations tree from Firebase
     resState: 'off',       // off | ok | error
     mine: store.json('mine', {}),   // wishId -> memberId reserved from this device
-    f: { q: '', cat: 'all', price: 'any', free: false, sort: 'manual' },
     pollTimer: null,
     rendered: false,
     localImages: {},       // images/<file> -> data URL preview until Pages redeploys
@@ -296,21 +292,6 @@
   const findWish = (id) => state.data?.wishes.find((w) => w.id === id);
   const activeWishes = () => state.data.wishes.filter((w) => w.status === 'active' && (state.owner || !w.hidden));
   const doneWishes = () => state.data.wishes.filter((w) => w.status === 'done' && (state.owner || !w.hidden));
-
-  function allCategories() {
-    const set = new Set(state.data.categories);
-    state.data.wishes.forEach((w) => w.category && set.add(w.category));
-    return [...set];
-  }
-
-  function palette(w) {
-    const cats = allCategories();
-    const i = w.category ? cats.indexOf(w.category) : -1;
-    if (i >= 0) return i % 8;
-    let h = 0;
-    for (const ch of w.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return h % 8;
-  }
 
   function nextEvent(ev) {
     if (!ev) return null;
@@ -523,7 +504,7 @@
     if (document.hidden || !showReservations()) return;
     const before = JSON.stringify(state.res);
     await refreshReservations();
-    if (JSON.stringify(state.res) !== before) { renderGrid(); renderStats(); }
+    if (JSON.stringify(state.res) !== before) renderGrid();
   }
 
   async function reserve(wishId, { name, group, note }) {
@@ -592,7 +573,7 @@
     const token = getToken();
     if (!token) { openSettings('github', { thenSave: true }); return; }
     state.saving = true;
-    renderOwnerBar();
+    renderSaveBar();
     try {
       let out;
       try {
@@ -624,203 +605,60 @@
   function renderAll() {
     if (!state.data) return;
     document.body.classList.toggle('is-owner', state.owner);
-    renderOwnerBar();
-    renderHero();
+    renderTop();
     renderNotices();
-    renderHowto();
-    renderHints();
-    renderToolbar();
     renderGrid();
     renderDone();
-    renderFooter();
+    renderSaveBar();
     state.rendered = true;
   }
 
-  function renderOwnerBar() {
-    const bar = $('#ownerBar');
-    if (!state.owner || !state.data) { bar.hidden = true; return; }
-    bar.hidden = false;
-    const saveCtl = state.saving
-      ? html`<span class="save-state"><span class="spinner"></span> Сохраняем…</span>`
-      : state.dirty
-        ? html`<button class="btn btn--save" type="button" data-action="save">💾 Сохранить</button>`
-        : html`<span class="save-state" title="Всё сохранено">✓<span class="save-state__text"> Всё сохранено</span></span>`;
-    setHTML(bar, html`
-      <div class="wrap${state.dirty ? ' is-dirty' : ''}">
-        <div class="owner-bar__title">✏️ Режим владельца <small>${state.spoilers ? '· брони видны 👀' : '· брони скрыты 🤫'}</small></div>
-        <button class="btn btn--primary owner-bar__add" type="button" data-action="add" aria-label="Добавить желание">${I.plus}<span class="btn__label--add">Желание</span></button>
-        <button class="btn" type="button" data-action="profile" aria-label="Профиль">${I.user}<span class="btn__label--opt">Профиль</span></button>
-        <button class="btn" type="button" data-action="settings" aria-label="Настройки">${I.gear}<span class="btn__label--opt">Настройки</span></button>
-        ${saveCtl}
-        <button class="btn btn--icon" type="button" data-action="owner-exit" aria-label="Выйти из режима владельца" title="Выйти из режима владельца">${I.x}</button>
-      </div>`);
-  }
-
+  // A photo avatar keeps a 🎁 underneath in case the picture fails to load.
   function avatarHTML(p) {
     const src = safeUrl(p.avatar, true);
     return src
-      ? html`<img src="${state.localImages[src] || src}" alt="" referrerpolicy="no-referrer" data-fallback>`
-      : html`${p.avatar || '🎁'}`;
+      ? html`<img src="${state.localImages[src] || src}" alt="" referrerpolicy="no-referrer" data-fallback><span>🎁</span>`
+      : html`<span>${p.avatar || '🎁'}</span>`;
   }
 
-  function renderHero() {
+  function renderTop() {
     const p = state.data.profile;
     document.title = p.name ? `${p.title} · ${p.name}` : p.title;
-    const updated = state.data.updatedAt ? new Date(state.data.updatedAt) : null;
-    setHTML($('#who'), html`
-      <div class="avatar">${avatarHTML(p)}</div>
-      <div style="min-width:0">
-        <div class="who__name">${p.name || 'Список желаний'}</div>
-        <div class="who__sub">${updated && !Number.isNaN(+updated) ? `обновлён ${dayMonth(updated)}` : 'вишлист'}</div>
-      </div>`);
     $('#title').textContent = p.title;
-    const bio = $('#bio');
-    bio.textContent = p.bio;
-    bio.hidden = !p.bio;
-
-    const ev = nextEvent(p.event);
-    const pill = $('#eventPill');
-    if (ev) {
-      const when = ev.days === 0 ? 'сегодня! 🎉' : ev.days === 1 ? 'завтра' : `через ${ev.days} ${plural(ev.days, ['день', 'дня', 'дней'])}`;
-      setHTML(pill, html`<div class="event-pill"><span class="event-pill__icon" aria-hidden="true">${p.event.emoji || '🎉'}</span><span>${p.event.title} <span class="event-pill__days">${when}</span> <span class="event-pill__date">· ${dayMonth(ev.date)}</span></span></div>`);
-      pill.hidden = false;
-    } else {
-      pill.hidden = true;
-      setHTML(pill, '');
-    }
-    renderStats();
-    updateThemeIcon();
+    $('#navTitle').textContent = p.title;
+    const n = activeWishes().length;
+    $('#count').textContent = n ? `${n} ${plural(n, ['желание', 'желания', 'желаний'])}` : state.owner ? 'Пока нет желаний' : '';
+    const btn = $('#avatarBtn');
+    setHTML(btn, html`<span class="avatar">${avatarHTML(p)}</span>${state.owner ? html`<span class="avatar-badge">${I.edit}</span>` : ''}`);
+    btn.setAttribute('aria-label', state.owner ? 'Меню редактирования' : 'О вишлисте');
   }
 
-  function renderStats() {
-    const list = activeWishes().filter((w) => !w.hidden);
-    const el = $('#stats');
-    if (!list.length) { setHTML(el, ''); return; }
-    const parts = [html`<b>${list.length}</b> ${plural(list.length, ['желание', 'желания', 'желаний'])}`];
-    if (showReservations() && state.resState === 'ok') {
-      const free = list.filter((w) => !resRaw(w.id)).length;
-      parts.push(html`свободно: <b>${free}</b>`);
-    }
-    const cur = state.data.profile.currency;
-    const prices = list.filter((w) => w.price !== null && curOf(w) === cur).map((w) => w.price);
-    if (prices.length) {
-      const lo = Math.min(...prices);
-      const hi = Math.max(...prices);
-      parts.push(lo === hi ? html`${money(lo, cur)}` : html`от ${money(lo, cur)} до ${money(hi, cur)}`);
-    }
-    setHTML(el, parts.map((p, i) => html`${i ? ' · ' : ''}<span class="stats__part">${p}</span>`));
+  function noticeHTML(icon, text, actions) {
+    return html`<div class="notice"><span class="notice__icon" aria-hidden="true">${icon}</span><span class="notice__text">${text}</span>${actions ? html`<span class="notice__actions">${actions}</span>` : ''}</div>`;
   }
 
   function renderNotices() {
     const out = [];
     if (state.owner) {
       if (state.staleDraft) {
-        out.push(html`<div class="notice notice--gold"><div class="notice__icon">📝</div><div class="notice__body"><strong>Найден несохранённый черновик</strong><p>Он сделан ${new Date(state.staleDraft.at).toLocaleString('ru-RU')}, но с тех пор вишлист уже изменился.</p><div class="notice__actions"><button class="btn btn--sm" type="button" data-action="draft-restore">Восстановить черновик</button><button class="btn btn--sm btn--ghost" type="button" data-action="draft-drop">Удалить черновик</button></div></div></div>`);
+        const at = new Date(state.staleDraft.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        out.push(noticeHTML('📝', `Есть несохранённый черновик от ${at}`, html`<button class="btn btn--sm" type="button" data-action="draft-restore">Восстановить</button><button class="btn btn--sm btn--ghost" type="button" data-action="draft-drop">Удалить</button>`));
       }
-      const demo = state.data.wishes.filter((w) => w.demo).length;
-      if (demo) {
-        out.push(html`<div class="notice notice--violet"><div class="notice__icon">✨</div><div class="notice__body"><strong>Это примеры желаний</strong><p>Замените их своими: нажмите на карточку → «Изменить», или добавьте новое желание кнопкой «Желание». Профиль и праздник настраиваются в «Профиле».</p><div class="notice__actions"><button class="btn btn--sm btn--primary" type="button" data-action="add">${I.plus} Добавить своё желание</button><button class="btn btn--sm" type="button" data-action="clear-demo">Удалить все примеры (${demo})</button></div></div></div>`);
-      }
-      if (!resApi.enabled()) {
-        out.push(html`<div class="notice notice--accent"><div class="notice__icon">🎁</div><div class="notice__body"><strong>Включите бронирование подарков</strong><p>Тогда гости смогут отмечать «Подарю», и никто не купит одно и то же. Нужна бесплатная база Firebase — настройка займёт около 3 минут.</p><div class="notice__actions"><button class="btn btn--sm btn--primary" type="button" data-action="settings-firebase">Подключить</button></div></div></div>`);
-      }
-      if (state.savedAt && Date.now() - state.savedAt < 120000 && !state.dirty) {
-        out.push(html`<div class="notice"><div class="notice__icon">🚀</div><div class="notice__body"><strong>Изменения сохранены</strong><p>Сайт для гостей обновляется — это занимает около минуты.</p></div></div>`);
+      if (state.data.wishes.some((w) => w.demo)) {
+        out.push(noticeHTML('✨', 'Это примеры — замените их своими желаниями', html`<button class="btn btn--sm" type="button" data-action="clear-demo">Удалить примеры</button>`));
       }
     } else if (resApi.enabled() && state.resState === 'error') {
-      out.push(html`<div class="notice notice--gold"><div class="notice__icon">⚠️</div><div class="notice__body"><strong>Не удалось загрузить брони</strong><p>Проверьте интернет — пока непонятно, какие подарки уже выбраны.</p><div class="notice__actions"><button class="btn btn--sm" type="button" data-action="res-retry">Повторить</button></div></div></div>`);
+      out.push(noticeHTML('⚠️', 'Не удалось загрузить брони', html`<button class="btn btn--sm" type="button" data-action="res-retry">Повторить</button>`));
     }
     setHTML($('#notices'), out);
   }
 
-  function renderHowto() {
-    const el = $('#howto');
-    if (state.owner || store.get('howto-hidden') === '1' || !activeWishes().length) { el.hidden = true; return; }
-    el.hidden = false;
-    const steps = resApi.enabled()
-      ? [
-        html`<b>Выберите желание</b> — по цене, категории или по тому, как сильно хочется.`,
-        html`<b>Нажмите «Подарю»</b> — желание пометится как занятое, и никто не купит его повторно.`,
-        html`<b>Это секрет</b> — владелец списка не видит, кто и что выбрал. Сюрприз сохранится 🤫`,
-      ]
-      : [
-        html`<b>Выберите желание</b> — по цене, категории или по тому, как сильно хочется.`,
-        html`<b>Откройте «Где купить»</b> — там ссылка на подходящий товар.`,
-        html`<b>Договоритесь с другими гостями</b>, кто что дарит, чтобы подарки не повторялись.`,
-      ];
-    setHTML(el, html`
-      <div class="howto__head">
-        <h2 class="howto__title">Как выбрать подарок 🎁</h2>
-        <button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="howto-hide" aria-label="Скрыть подсказку" title="Скрыть">${I.x}</button>
-      </div>
-      <ol class="howto__steps">${steps.map((s) => html`<li><span>${s}</span></li>`)}</ol>`);
-  }
-
-  function renderHints() {
-    const el = $('#hints');
-    const hints = state.data.profile.hints;
-    if (!hints.length) {
-      if (state.owner) {
-        el.hidden = false;
-        setHTML(el, html`<div class="notice"><div class="notice__icon">💡</div><div class="notice__body"><strong>Подсказки для дарителей</strong><p>Добавьте размеры одежды и обуви, любимые цвета и то, что дарить не нужно, — гостям будет проще выбрать.</p><div class="notice__actions"><button class="btn btn--sm" type="button" data-action="profile">Добавить подсказки</button></div></div></div>`);
-      } else {
-        el.hidden = true;
-      }
-      return;
-    }
-    el.hidden = false;
-    setHTML(el, html`
-      <h2 class="section-title">💡 Подсказки для дарителей</h2>
-      <ul class="hints__list">${hints.map((h) => html`<li class="hint"><span class="hint__label">${h.label}:</span><span class="hint__value">${h.value}</span></li>`)}</ul>`);
-  }
-
-  function renderToolbar() {
+  // The owner keeps their own order; guests see free wishes first, chosen ones sink.
+  function visibleWishes() {
     const list = activeWishes();
-    const tb = $('#toolbar');
-    tb.hidden = list.length < 4;
-    const counts = new Map();
-    list.forEach((w) => w.category && counts.set(w.category, (counts.get(w.category) || 0) + 1));
-    const cats = allCategories().filter((c) => counts.get(c));
-    if (state.f.cat !== 'all' && !counts.get(state.f.cat)) state.f.cat = 'all';
-    setHTML($('#chips'), cats.length < 2 ? '' : html`
-      <button class="chip" type="button" data-action="cat" data-cat="all" aria-pressed="${state.f.cat === 'all'}">Все <span class="chip__count">${list.length}</span></button>
-      ${cats.map((c) => html`<button class="chip" type="button" data-action="cat" data-cat="${c}" aria-pressed="${state.f.cat === c}">${c} <span class="chip__count">${counts.get(c)}</span></button>`)}`);
-    const sym = curSymbol(state.data.profile.currency);
-    const priceSel = $('#price');
-    const labels = { any: 'Любая цена', lt3: `до 3 тыс. ${sym}`, '3to10': `3–10 тыс. ${sym}`, gt10: `от 10 тыс. ${sym}` };
-    setHTML(priceSel, Object.entries(labels).map(([v, l]) => html`<option value="${v}">${l}</option>`));
-    priceSel.value = state.f.price;
-    $('#sort').value = state.f.sort;
-    $('#freeSwitch').hidden = !(showReservations() && state.resState === 'ok');
-    $('#free').checked = state.f.free;
-  }
-
-  function filteredWishes() {
-    let list = activeWishes();
-    const q = state.f.q.trim().toLowerCase();
-    if (q) list = list.filter((w) => `${w.title} ${w.note} ${w.category} ${storeName(w.url)}`.toLowerCase().includes(q));
-    if (state.f.cat !== 'all') list = list.filter((w) => w.category === state.f.cat);
-    const p = state.f.price;
-    if (p !== 'any') {
-      list = list.filter((w) => w.price !== null && (p === 'lt3' ? w.price < 3000 : p === '3to10' ? w.price >= 3000 && w.price <= 10000 : w.price > 10000));
-    }
-    const vis = showReservations() && state.resState === 'ok';
-    if (state.f.free && vis) list = list.filter((w) => { const r = resRaw(w.id); return !r || r.group || r.mine; });
-    const order = new Map(state.data.wishes.map((w, i) => [w.id, i]));
-    const cmp = {
-      manual: (a, b) => order.get(a.id) - order.get(b.id),
-      hot: (a, b) => b.priority - a.priority || order.get(a.id) - order.get(b.id),
-      cheap: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
-      expensive: (a, b) => (b.price ?? -1) - (a.price ?? -1),
-      new: (a, b) => b.createdAt.localeCompare(a.createdAt) || order.get(a.id) - order.get(b.id),
-    }[state.f.sort] || ((a, b) => order.get(a.id) - order.get(b.id));
-    list = [...list].sort(cmp);
-    if (vis && !state.owner) {
-      // Guests see free wishes first; chosen ones sink. The owner always keeps their own order (and the ↑↓ buttons).
-      const rank = (w) => { const r = resRaw(w.id); return !r ? 0 : r.mine || r.group ? 1 : 2; };
-      list = list.map((w, i) => ({ w, i, r: rank(w) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.w);
-    }
-    return list;
+    if (state.owner || !showReservations() || state.resState !== 'ok') return list;
+    const rank = (w) => { const r = resRaw(w.id); return !r ? 0 : r.mine || r.group ? 1 : 2; };
+    return list.map((w, i) => ({ w, i, r: rank(w) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.w);
   }
 
   function imgSrc(image) {
@@ -828,139 +666,78 @@
     return s ? state.localImages[s] || s : '';
   }
 
+  // The emoji sits after the picture: CSS hides it, and it shows again if a broken picture is removed.
   function mediaHTML(w) {
     const src = imgSrc(w.image);
-    return html`<span class="card__emoji" aria-hidden="true">${w.emoji || '🎁'}</span>${src ? html`<img src="${src}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback>` : ''}`;
+    return html`${src ? html`<img src="${src}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback>` : ''}<span class="emoji" aria-hidden="true">${w.emoji || '🎁'}</span>`;
   }
 
-  function priceHTML(w, cls = '') {
-    return w.price !== null
-      ? html`<span class="price ${cls}">${money(w.price, curOf(w))}</span>`
-      : html`<span class="price price--none">цена не указана</span>`;
-  }
-
+  const priceText = (w) => (w.price !== null ? money(w.price, curOf(w)) : '');
   const names = (members) => members.map((m) => m.name || 'гость').join(', ');
 
-  function cardHTML(w, { canMove } = {}) {
+  function cardHTML(w) {
     const r = resInfo(w.id);
-    const taken = r && !r.mine && !r.group;
-    const cls = ['card', taken ? 'is-taken' : '', r?.mine ? 'is-mine' : '', w.hidden ? 'is-hidden-wish' : ''].filter(Boolean).join(' ');
-    const badges = [
-      w.priority === 3 ? html`<span class="badge badge--hot">🔥 Очень хочу</span>` : '',
-      w.group ? html`<span class="badge badge--group">🤝 Можно скинуться</span>` : '',
-      w.hidden ? html`<span class="badge badge--draft">Черновик</span>` : '',
-      w.demo && state.owner ? html`<span class="badge">Пример</span>` : '',
-    ];
-    const ribbon = r ? (r.mine ? html`<span class="ribbon ribbon--mine">Вы дарите 💚</span>` : r.group ? html`<span class="ribbon ribbon--group">Скидываются 🤝</span>` : html`<span class="ribbon">Уже выбрали 🎁</span>`) : '';
-    const store = w.url ? storeName(w.url) : '';
-
-    let resLine = '';
-    if (r) {
-      if (r.mine) resLine = html`<div class="res-line res-line--mine">💚 <span>${r.group ? `Вы в совместном подарке (${r.members.length})` : 'Вы дарите этот подарок'}</span></div>`;
-      else if (r.group) resLine = html`<div class="res-line res-line--group">🤝 <span>Скидываются: ${names(r.members)}</span></div>`;
-      else resLine = html`<div class="res-line res-line--taken">🎁 <span>${r.lead.name ? `Дарит ${r.lead.name}` : 'Этот подарок уже выбрали'}</span></div>`;
-    }
-
-    const buy = w.url ? html`<a class="btn btn--soft btn--icon" href="${w.url}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Где купить${store ? `: ${store}` : ''}" title="Где купить">${I.ext}</a>` : '';
-    let actions;
-    if (state.owner) {
-      actions = html`<div class="owner-tools">
-        <button class="btn btn--soft btn--sm" type="button" data-action="edit" data-id="${w.id}">${I.edit} Изменить</button>
-        <button class="btn btn--green btn--sm" type="button" data-action="done" data-id="${w.id}" title="Отметить исполненным" aria-label="Отметить исполненным">${I.check}<span class="btn__text">Исполнено</span></button>
-        ${canMove ? html`<button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="up" data-id="${w.id}" aria-label="Выше">${I.up}</button><button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="down" data-id="${w.id}" aria-label="Ниже">${I.down}</button>` : ''}
-      </div>`;
-    } else if (!resApi.enabled()) {
-      actions = w.url
-        ? html`<div class="card__actions"><a class="btn btn--primary" href="${w.url}" target="_blank" rel="noopener noreferrer nofollow">Где купить ${I.ext}</a></div>`
-        : html`<div class="card__actions"><button class="btn btn--soft" type="button" data-action="open" data-id="${w.id}">Подробнее</button></div>`;
-    } else if (!r) {
-      actions = html`<div class="card__actions"><button class="btn btn--primary" type="button" data-action="reserve" data-id="${w.id}">🎁 Подарю</button>${buy}</div>`;
-    } else if (r.mine) {
-      actions = html`<div class="card__actions"><button class="btn btn--soft" type="button" data-action="unreserve" data-id="${w.id}">Отменить бронь</button>${buy}</div>`;
-    } else if (r.group) {
-      actions = html`<div class="card__actions"><button class="btn btn--primary" type="button" data-action="reserve" data-id="${w.id}">🤝 Скинуться</button>${buy}</div>`;
-    } else {
-      actions = html`<div class="card__actions"><button class="btn btn--soft" type="button" data-action="open" data-id="${w.id}">Подробнее</button></div>`;
-    }
-
+    const done = w.status === 'done';
+    const muted = done || (r && !r.mine && !r.group);
+    let tag = '';
+    if (done) tag = 'Исполнено';
+    else if (r) tag = r.mine ? 'Вы дарите' : r.group ? 'Скидываются' : 'Уже выбрали';
+    else if (w.hidden) tag = 'Скрыто';
+    else if (w.demo && state.owner) tag = 'Пример';
+    const cls = ['card', muted ? 'is-muted' : '', r?.mine ? 'is-mine' : '', w.hidden ? 'is-hidden-wish' : ''].filter(Boolean).join(' ');
+    const price = priceText(w);
+    const label = [w.title, price, tag.toLowerCase()].filter(Boolean).join(', ');
     return html`
-      <article class="${cls}" data-id="${w.id}" tabindex="0" aria-label="${w.title}">
-        <div class="card__media media-bg pal-${palette(w)}">
-          ${mediaHTML(w)}
-          <div class="badges">${badges}</div>
-          ${ribbon}
-        </div>
-        <div class="card__body">
-          ${w.category ? html`<div class="card__cat">${w.category}</div>` : ''}
-          <h3 class="card__title">${w.title}</h3>
-          ${w.note ? html`<p class="card__note">${w.note}</p>` : ''}
-          <div class="card__bottom">
-            <div class="card__price-row">${priceHTML(w)}${store ? html`<span class="store">${store}</span>` : ''}</div>
-            ${resLine}
-            ${actions}
-          </div>
-        </div>
+      <article class="${cls}" data-id="${w.id}" tabindex="0" aria-label="${label}">
+        <div class="card__media">${mediaHTML(w)}${tag ? html`<span class="tag${r?.mine ? ' tag--mine' : ''}">${tag}</span>` : ''}</div>
+        <h3 class="card__title">${w.title}</h3>
+        <div class="card__foot"><span class="card__price">${price}</span><span class="card__heart">${I.heart}</span></div>
       </article>`;
   }
 
   function renderGrid() {
     const grid = $('#wishes');
-    const all = activeWishes();
-    const list = filteredWishes();
-    const filtered = state.f.q || state.f.cat !== 'all' || state.f.price !== 'any' || state.f.free;
-    const canMove = state.owner && state.f.sort === 'manual' && !filtered;
+    const list = visibleWishes();
     let out;
-    if (!all.length) {
-      out = state.owner
-        ? html`<div class="empty"><div class="empty__icon">🎁</div><h3>Пока ни одного желания</h3><p>Добавьте первое — название, ссылку на магазин и цену. Остальное по желанию.</p><button class="btn btn--primary btn--lg" type="button" data-action="add">${I.plus} Добавить желание</button></div>`
-        : html`<div class="empty"><div class="empty__icon">✨</div><h3>Список пока пуст</h3><p>Скоро здесь появятся желания — загляните чуть позже.</p></div>`;
+    if (state.owner) {
+      out = html`<button class="card card--add" type="button" data-action="add"><span class="card__media">${I.plus}</span><span class="card__title">Добавить</span></button>${list.map((w) => cardHTML(w))}`;
     } else if (!list.length) {
-      out = html`<div class="empty"><div class="empty__icon">🔍</div><h3>Ничего не нашлось</h3><p>Попробуйте изменить поиск или фильтры.</p><button class="btn" type="button" data-action="reset-filters">Сбросить фильтры</button></div>`;
+      out = html`<div class="empty"><div class="empty__icon">${I.heart}</div><p>Список пока пуст</p></div>`;
     } else {
-      out = html`${list.map((w) => cardHTML(w, { canMove }))}${state.owner ? html`<button class="add-card" type="button" data-action="add"><span class="add-card__plus">+</span>Добавить желание</button>` : ''}`;
+      out = list.map((w) => cardHTML(w));
     }
     grid.classList.toggle('is-static', state.rendered);
     setHTML(grid, out);
-    renderStats();
   }
 
+  // Wishes that came true: only the owner sees them (to bring one back or delete it).
   function renderDone() {
     const el = $('#done');
-    const list = doneWishes();
-    if (!list.length) { el.hidden = true; setHTML(el, ''); return; }
-    el.hidden = false;
-    const wasOpen = !!el.querySelector('details[open]');
-    setHTML(el, html`
-      <details ${wasOpen ? raw('open') : ''}>
-        <summary>🎉 Исполненные желания <span class="chip__count">${list.length}</span></summary>
-        <ul class="done__list">${list.map((w) => html`
-          <li class="done-item">
-            <div class="done-item__thumb media-bg pal-${palette(w)}">${mediaHTML(w)}</div>
-            <div class="done-item__title">${w.title}</div>
-            ${state.owner ? html`<div class="done-item__actions">
-              <button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="undone" data-id="${w.id}" aria-label="Вернуть в список" title="Вернуть в список">${I.undo}</button>
-              <button class="btn btn--ghost btn--sm btn--icon" type="button" data-action="del" data-id="${w.id}" aria-label="Удалить" title="Удалить">${I.trash}</button>
-            </div>` : ''}
-          </li>`)}
-        </ul>
-      </details>`);
+    const list = state.owner ? doneWishes() : [];
+    el.hidden = !list.length;
+    setHTML(el, list.length ? html`<h2 class="section-label">Исполнено</h2><div class="grid is-static">${list.map((w) => cardHTML(w))}</div>` : '');
   }
 
-  function renderFooter() {
-    const l = $('#ownerLink');
-    if (l) l.textContent = state.owner ? 'Выйти из режима владельца' : 'Я владелец';
-    const y = $('#footYear');
-    if (y) y.textContent = String(new Date().getFullYear());
+  let saveBarMode = '';
+  function renderSaveBar() {
+    const mode = !state.owner ? '' : state.saving ? 'saving' : state.dirty ? 'save' : '';
+    if (mode === saveBarMode) return; // re-rendering would replay the pop-in animation
+    saveBarMode = mode;
+    const bar = $('#savebar');
+    bar.hidden = !mode;
+    document.body.classList.toggle('has-savebar', !!mode);
+    setHTML(bar, mode === 'saving'
+      ? html`<button class="savebar__btn" type="button" disabled><span class="spinner"></span> Сохраняем…</button>`
+      : mode === 'save' ? html`<button class="savebar__btn" type="button" data-action="save">Сохранить изменения</button>` : '');
   }
 
   function renderSkeleton() {
-    const one = html`<div class="card skeleton" aria-hidden="true"><div class="card__media"></div><div class="card__body"><div class="sk-line" style="width:40%"></div><div class="sk-line" style="width:85%;height:18px"></div><div class="sk-line" style="width:60%"></div></div></div>`;
-    setHTML($('#wishes'), [one, one, one]);
+    const one = html`<div class="card skeleton" aria-hidden="true"><div class="card__media"></div><div class="sk-line" style="width:80%"></div><div class="sk-line" style="width:45%"></div></div>`;
+    setHTML($('#wishes'), [one, one, one, one]);
   }
 
   function renderLoadError() {
-    $('#toolbar').hidden = true;
-    setHTML($('#wishes'), html`<div class="empty"><div class="empty__icon">😕</div><h3>Не удалось загрузить вишлист</h3><p>Проверьте подключение к интернету и попробуйте ещё раз.</p><button class="btn btn--primary" type="button" data-action="retry-load">Обновить</button></div>`);
+    setHTML($('#wishes'), html`<div class="empty"><div class="empty__icon">😕</div><p>Не удалось загрузить список</p><button class="btn btn--primary" type="button" data-action="retry-load">Обновить</button></div>`);
   }
 
   // ===================================================================
@@ -978,6 +755,7 @@
     if (history.state?.wlModal) history.replaceState({ wlModal: true }, '', target);
     else history.pushState({ wlModal: true }, '', target);
     dlg.className = `modal ${cls}`.trim();
+    dlg.style.transform = '';
     if (label) dlg.setAttribute('aria-label', label); else dlg.removeAttribute('aria-label');
     if (dlg.contains(toasts)) document.body.appendChild(toasts);
     setHTML(dlg, content);
@@ -994,6 +772,8 @@
     modal = { actions: null, onSubmit: null, onClose: null };
     if (dlg.contains(toasts)) document.body.appendChild(toasts);
     setHTML(dlg, '');
+    dlg.style.transform = '';
+    dlg.classList.remove('is-dragging', 'is-releasing');
     // Closed with ✕, Esc or the backdrop: drop our history entry, unless another sheet opened right away.
     if (history.state?.wlModal) setTimeout(() => { if (!dlg.open && history.state?.wlModal) history.back(); }, 0);
     if (fn) fn();
@@ -1090,9 +870,7 @@
 
   function reserveBoxHTML(w) {
     if (state.owner) {
-      if (!state.spoilers) {
-        return html`<p class="privacy-note">🤫 Брони гостей скрыты, чтобы не испортить сюрприз. Показать их можно в настройках.</p>`;
-      }
+      if (!state.spoilers) return '';
       const r = resRaw(w.id);
       if (!r) return html`<div class="reserve-box"><p class="reserve-box__title">Пока никто не выбрал</p></div>`;
       return html`<div class="reserve-box ${r.group ? 'reserve-box--group' : ''}">
@@ -1102,99 +880,94 @@
         <div class="btn-row"><button class="btn btn--danger btn--sm" type="button" data-action="res-clear" data-id="${w.id}">Снять бронь</button></div>
       </div>`;
     }
-    if (!resApi.enabled()) {
-      return html`<div class="reserve-box"><p class="reserve-box__title">ℹ️ Как не подарить одно и то же</p><p>Договоритесь с другими гостями, кто что дарит.</p></div>`;
-    }
+    if (!resApi.enabled()) return '';
     if (state.resState === 'error') {
-      return html`<div class="reserve-box"><p class="reserve-box__title">⚠️ Брони не загрузились</p><p>Проверьте интернет и попробуйте ещё раз.</p><div class="btn-row"><button class="btn btn--sm" type="button" data-action="res-retry-detail" data-id="${w.id}">Повторить</button></div></div>`;
+      return html`<div class="reserve-box"><p class="reserve-box__title">Брони не загрузились</p><div class="btn-row"><button class="btn btn--sm" type="button" data-action="res-retry-detail" data-id="${w.id}">Повторить</button></div></div>`;
     }
     const r = resRaw(w.id);
-    const myName = store.get('my-name') || '';
+    const nameInput = html`<input class="input" name="name" maxlength="40" autocomplete="nickname" placeholder="Ваше имя (необязательно)" aria-label="Ваше имя" value="${store.get('my-name') || ''}">`;
     if (!r) {
       return html`<form class="reserve-box" data-form="reserve" data-id="${w.id}" novalidate>
-        <p class="reserve-box__title">🎁 Хотите подарить это?</p>
-        <p>Нажмите «Подарю» — желание пометится как занятое, и другие гости его не выберут.</p>
-        <div class="field">
-          <label for="rName">Ваше имя <span style="font-weight:600;color:var(--muted)">(необязательно)</span></label>
-          <input class="input" id="rName" name="name" maxlength="40" autocomplete="nickname" placeholder="Например: Аня" value="${myName}">
-          <p class="field__hint">Его увидят только другие гости — не владелец списка.</p>
-        </div>
-        <label class="check"><input type="checkbox" name="group" ${w.group ? raw('checked') : ''}><span>Хочу скинуться с другими<small>Остальные гости смогут присоединиться к подарку</small></span></label>
-        <div class="field" data-group-only ${w.group ? '' : raw('hidden')}>
-          <label for="rNote">Как с вами связаться</label>
-          <input class="input" id="rNote" name="note" maxlength="200" placeholder="Например: @anya в Telegram">
-          <p class="field__hint">Чтобы участники могли договориться, кто сколько вносит.</p>
-        </div>
+        <p class="reserve-box__title">Хотите подарить это?</p>
+        <p>Другие гости увидят, что подарок уже выбран. Владелец не узнает, кто это.</p>
+        ${nameInput}
+        ${w.group ? html`<label class="check"><input type="checkbox" name="group" checked><span>Скинуться вместе с другими<small>Остальные гости смогут присоединиться</small></span></label>
+        <div data-group-only><input class="input" name="note" maxlength="200" placeholder="Как с вами связаться, например @anya" aria-label="Как с вами связаться"></div>` : ''}
         <button class="btn btn--primary btn--lg btn--block" type="submit">🎁 Подарю</button>
-        <p class="privacy-note">🤫 Владелец вишлиста не увидит, кто и что выбрал.</p>
       </form>`;
     }
     if (r.mine) {
       return html`<div class="reserve-box reserve-box--mine">
-        <p class="reserve-box__title">💚 ${r.group ? 'Вы участвуете в совместном подарке' : 'Вы дарите этот подарок'}</p>
+        <p class="reserve-box__title">💚 ${r.group ? 'Вы в совместном подарке' : 'Вы дарите этот подарок'}</p>
         ${r.group ? html`<ul class="members">${r.members.map((m) => html`<li class="member">${m.id === r.myId ? `${m.name || 'вы'} (вы)` : m.name || 'гость'}</li>`)}</ul>` : ''}
         ${r.group && r.lead.note ? html`<p>Связь: ${r.lead.note}</p>` : ''}
-        <p>${r.group ? 'Другие гости видят, что на подарок скидываются.' : 'Остальные гости видят, что желание уже выбрано.'} Передумали — отмените бронь.</p>
         <div class="btn-row"><button class="btn btn--sm" type="button" data-action="unreserve" data-id="${w.id}">${r.group ? 'Выйти из подарка' : 'Отменить бронь'}</button></div>
       </div>`;
     }
     if (r.group) {
       return html`<form class="reserve-box reserve-box--group" data-form="reserve" data-id="${w.id}" novalidate>
-        <p class="reserve-box__title">🤝 На этот подарок скидываются</p>
-        <ul class="members">${r.members.map((m) => html`<li class="member">${m.name || 'гость'}</li>`)}</ul>
+        <p class="reserve-box__title">🤝 Скидываются: ${names(r.members)}</p>
         ${r.lead.note ? html`<p>Связь: ${r.lead.note}</p>` : ''}
-        <div class="field">
-          <label for="rName">Ваше имя <span style="font-weight:600;color:var(--muted)">(необязательно)</span></label>
-          <input class="input" id="rName" name="name" maxlength="40" autocomplete="nickname" placeholder="Например: Аня" value="${myName}">
-        </div>
-        <button class="btn btn--primary btn--lg btn--block" type="submit">🤝 Присоединиться</button>
-        <p class="privacy-note">🤫 Владелец вишлиста этого не увидит.</p>
+        ${nameInput}
+        <button class="btn btn--primary btn--lg btn--block" type="submit">Присоединиться</button>
       </form>`;
     }
-    return html`<div class="reserve-box">
-      <p class="reserve-box__title">🎁 Этот подарок уже выбрали</p>
-      <p>${r.lead.name ? `Его дарит ${r.lead.name}. ` : ''}Посмотрите другие желания — их ещё много 😊</p>
+    return html`<div class="reserve-box"><p class="reserve-box__title">🎁 Этот подарок уже выбрали</p></div>`;
+  }
+
+  function orderRowHTML(w) {
+    const act = activeWishes();
+    const i = act.findIndex((x) => x.id === w.id);
+    return html`<span class="order-row__text">Место в списке: <b>${i + 1} из ${act.length}</b></span>
+      <button class="btn btn--icon btn--sm" type="button" data-action="up" data-id="${w.id}" aria-label="Выше" ${i <= 0 ? raw('disabled') : ''}>${I.up}</button>
+      <button class="btn btn--icon btn--sm" type="button" data-action="down" data-id="${w.id}" aria-label="Ниже" ${i >= act.length - 1 ? raw('disabled') : ''}>${I.down}</button>`;
+  }
+
+  function ownerToolsHTML(w) {
+    const done = w.status === 'done';
+    return html`<div class="owner-tools">
+      <div class="owner-tools__row">
+        <button class="btn btn--soft" type="button" data-action="edit" data-id="${w.id}">${I.edit} Изменить</button>
+        ${done
+          ? html`<button class="btn btn--soft" type="button" data-action="undone" data-id="${w.id}">${I.undo} Вернуть</button>`
+          : html`<button class="btn btn--green" type="button" data-action="done" data-id="${w.id}">${I.check} Исполнено</button>`}
+      </div>
+      ${!done && activeWishes().length > 1 ? html`<div class="order-row">${orderRowHTML(w)}</div>` : ''}
+      <button class="btn btn--danger-text btn--block" type="button" data-action="del" data-id="${w.id}">${I.trash} Удалить</button>
     </div>`;
   }
 
   function detailHTML(w) {
     const store = w.url ? storeName(w.url) : '';
-    const created = parseDay(w.createdAt);
+    const done = w.status === 'done';
+    const price = priceText(w);
+    const chips = [
+      w.priority === 3 ? html`<span class="chip chip--hot">🔥 Очень хочу</span>` : '',
+      w.group ? html`<span class="chip">🤝 Можно скинуться</span>` : '',
+      state.owner && w.hidden ? html`<span class="chip">Скрыто от гостей</span>` : '',
+      done ? html`<span class="chip">✓ Исполнено</span>` : '',
+    ].filter(Boolean);
     return html`
-      <button class="btn btn--icon detail__close" type="button" data-action="close" aria-label="Закрыть">${I.x}</button>
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <button class="btn btn--icon float-close" type="button" data-action="close" aria-label="Закрыть">${I.x}</button>
       <div class="modal__scroll">
-        <div class="detail__media media-bg pal-${palette(w)}">
-          ${mediaHTML(w)}
-        </div>
+        <div class="detail__media">${mediaHTML(w)}</div>
         <div class="detail__body">
-          <div class="detail__meta">
-            ${w.priority === 3 ? html`<span class="badge badge--hot">🔥 Очень хочу</span>` : w.priority === 1 ? html`<span class="badge">Было бы неплохо</span>` : ''}
-            ${w.category ? html`<span class="badge">${w.category}</span>` : ''}
-            ${w.group ? html`<span class="badge badge--group">🤝 Можно скинуться</span>` : ''}
-            ${w.hidden ? html`<span class="badge badge--draft">Черновик</span>` : ''}
-            ${w.status === 'done' ? html`<span class="badge badge--done">✓ Исполнено</span>` : ''}
-          </div>
           <h2 class="detail__title" id="modalTitle">${w.title}</h2>
-          <div class="card__price-row">${priceHTML(w, 'detail__price')}${store ? html`<span class="store">${store}</span>` : ''}</div>
+          ${price || store ? html`<div class="detail__price-row"><span class="detail__price">${price}</span>${store ? html`<span class="detail__store">${store}</span>` : ''}</div>` : ''}
+          ${chips.length ? html`<div class="chips">${chips}</div>` : ''}
           ${w.note ? html`<p class="detail__note">${w.note}</p>` : ''}
           <div class="detail__actions">
-            ${w.url ? html`<a class="btn btn--soft btn--lg" href="${w.url}" target="_blank" rel="noopener noreferrer nofollow">${I.ext} Где купить${store ? ` · ${store}` : ''}</a>` : ''}
-            <button class="btn btn--ghost btn--lg" type="button" data-action="share-wish" data-id="${w.id}">${I.link} Ссылка на желание</button>
+            ${w.url ? html`<a class="btn btn--primary btn--lg" href="${w.url}" target="_blank" rel="noopener noreferrer nofollow">Открыть в магазине ${I.ext}</a>` : ''}
+            <button class="btn btn--soft btn--lg" type="button" data-action="share-wish" data-id="${w.id}">${I.share} Поделиться</button>
           </div>
-          ${w.status === 'active' ? reserveBoxHTML(w) : ''}
-          ${state.owner ? html`<div class="detail__actions">
-            <button class="btn btn--primary" type="button" data-action="edit" data-id="${w.id}">${I.edit} Изменить</button>
-            ${w.status === 'active'
-              ? html`<button class="btn btn--green" type="button" data-action="done" data-id="${w.id}">${I.check} Исполнено</button>`
-              : html`<button class="btn btn--soft" type="button" data-action="undone" data-id="${w.id}">${I.undo} Вернуть в список</button>`}
-            <button class="btn btn--danger" type="button" data-action="del" data-id="${w.id}">${I.trash} Удалить</button>
-          </div>` : ''}
-          ${created ? html`<p class="detail__small">Добавлено ${dayMonth(created)} ${created.getFullYear() !== new Date().getFullYear() ? created.getFullYear() : ''}</p>` : ''}
+          ${done ? '' : reserveBoxHTML(w)}
+          ${state.owner ? ownerToolsHTML(w) : ''}
         </div>
       </div>`;
   }
 
-  function openDetail(id, { focus } = {}) {
+  function openDetail(id) {
     const w = findWish(id);
     if (!w || (w.hidden && !state.owner)) return;
     openModal(detailHTML(w), {
@@ -1202,11 +975,7 @@
       cls: 'modal--detail',
       label: w.title,
       onOpen(root) {
-        const nameInput = root.querySelector('#rName');
-        const coarse = matchMedia('(pointer: coarse)').matches;
-        if (focus === 'reserve' && nameInput && !coarse) setTimeout(() => nameInput.focus(), 60);
-        else root.querySelector('.detail__close')?.focus({ preventScroll: true });
-        if (focus === 'reserve' && coarse) setTimeout(() => root.querySelector('.reserve-box')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+        root.querySelector('.float-close')?.focus({ preventScroll: true });
         const groupBox = root.querySelector('form[data-form="reserve"] input[name="group"]');
         groupBox?.addEventListener('change', () => {
           const f = root.querySelector('[data-group-only]');
@@ -1218,6 +987,50 @@
         'res-retry-detail': async () => { await refreshReservations(); renderAll(); openDetail(w.id); },
       },
     });
+  }
+
+  const menuItem = (action, icon, label) => html`<button class="menu-item" type="button" data-action="${action}">${icon}<span>${label}</span></button>`;
+
+  // Tap on the avatar, owner: everything for editing in one place.
+  function openOwnerMenu() {
+    const p = state.data.profile;
+    openModal(html`
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="modal__scroll"><div class="menu">
+        <div class="menu__head">
+          <span class="avatar avatar--md">${avatarHTML(p)}</span>
+          <div class="menu__who"><div class="menu__name" id="modalTitle">${p.name || p.title}</div><div class="menu__sub">Режим редактирования</div></div>
+          ${closeBtn()}
+        </div>
+        <div class="menu-list">
+          ${menuItem('add', I.plus, 'Добавить желание')}
+          ${menuItem('profile', I.user, 'Профиль')}
+          ${menuItem('settings', I.gear, 'Настройки')}
+          ${menuItem('share', I.share, 'Поделиться ссылкой')}
+        </div>
+        <div class="menu-list">
+          <button class="menu-item menu-item--danger" type="button" data-action="owner-exit">Выйти из режима редактирования</button>
+        </div>
+      </div></div>`, { cls: 'modal--menu', label: 'Меню' });
+  }
+
+  // Tap on the avatar, guest: who this list belongs to, sizes and other hints.
+  function openAbout() {
+    const p = state.data.profile;
+    const ev = nextEvent(p.event);
+    const when = !ev ? '' : ev.days === 0 ? 'сегодня 🎉' : ev.days === 1 ? 'завтра' : `через ${ev.days} ${plural(ev.days, ['день', 'дня', 'дней'])}`;
+    openModal(html`
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <button class="btn btn--icon float-close" type="button" data-action="close" aria-label="Закрыть">${I.x}</button>
+      <div class="modal__scroll"><div class="about">
+        <span class="avatar avatar--xl">${avatarHTML(p)}</span>
+        <h2 class="about__name" id="modalTitle">${p.name || p.title}</h2>
+        ${p.bio ? html`<p class="about__bio">${p.bio}</p>` : ''}
+        ${ev ? html`<p class="about__event">${p.event.emoji || '🎉'} ${p.event.title} ${when} · ${dayMonth(ev.date)}</p>` : ''}
+        ${p.hints.length ? html`<dl class="about__hints">${p.hints.map((h) => html`<div><dt>${h.label}</dt><dd>${h.value}</dd></div>`)}</dl>` : ''}
+        <button class="btn btn--primary btn--lg btn--block" type="button" data-action="share">${I.share} Поделиться вишлистом</button>
+        <button class="link-btn" type="button" data-action="owner-toggle">Это мой список</button>
+      </div></div>`, { cls: 'modal--menu', label: p.name || p.title });
   }
 
   async function submitReserve(form, id) {
@@ -1306,95 +1119,19 @@
     }
   }
 
-  let qrSvg = '';
-  function loadQrLib() {
-    if (window.qrcode) return Promise.resolve(window.qrcode);
-    return new Promise((ok, fail) => {
-      const s = document.createElement('script');
-      s.src = 'assets/vendor/qrcode.js';
-      s.onload = () => (window.qrcode ? ok(window.qrcode) : fail(new Error('qr')));
-      s.onerror = () => fail(new Error('qr'));
-      document.head.appendChild(s);
-    });
-  }
-
-  function openShare() {
-    const url = siteUrl();
-    const text = `${state.data.profile.title}${state.data.profile.name ? ` — ${state.data.profile.name}` : ''}: выберите подарок и отметьте его, чтобы подарки не повторялись 🎁`;
-    const enc = encodeURIComponent;
-    openModal(html`
-      <div class="modal__head"><h2 class="modal__title" id="modalTitle">Поделиться вишлистом</h2>${closeBtn()}</div>
-      <div class="modal__scroll"><div class="modal__body">
-        <p class="modal__lead">Отправьте ссылку друзьям и близким — они выберут подарок и отметят его, чтобы ничего не повторилось.</p>
-        ${state.owner && state.dirty ? html`<p class="form-msg form-msg--info" style="margin-bottom:12px">💾 У вас есть несохранённые изменения — гости увидят их только после сохранения.</p>` : ''}
-        <div class="share-link">
-          <input class="input" id="shareUrl" readonly value="${url}" aria-label="Ссылка на вишлист">
-          <button class="btn btn--primary" type="button" data-action="copy" data-text="${url}">${I.copy} Копировать</button>
-        </div>
-        ${navigator.share ? html`<button class="btn btn--soft btn--block" type="button" data-action="native-share" style="margin-top:10px">${I.share} Другие приложения…</button>` : ''}
-        <div class="share-grid">
-          <a class="btn btn--soft" href="https://t.me/share/url?url=${enc(url)}&text=${enc(text)}" target="_blank" rel="noopener noreferrer">Telegram</a>
-          <a class="btn btn--soft" href="https://wa.me/?text=${enc(`${text}\n${url}`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          <a class="btn btn--soft" href="https://vk.com/share.php?url=${enc(url)}" target="_blank" rel="noopener noreferrer">ВКонтакте</a>
-        </div>
-        <div class="qr-box">
-          <div class="qr" id="qr"><span class="spinner" style="color:#999"></span></div>
-          <div>
-            <p>QR-код можно распечатать на открытке или показать с экрана — камера телефона откроет вишлист.</p>
-            <button class="btn btn--soft btn--sm" type="button" data-action="qr-download" disabled>Скачать QR-код</button>
-          </div>
-        </div>
-      </div></div>`, {
-      onOpen(root) {
-        root.querySelector('#shareUrl')?.addEventListener('focus', (e) => e.target.select());
-        loadQrLib().then((qrcode) => {
-          const qr = qrcode(0, 'M');
-          qr.addData(url);
-          qr.make();
-          qrSvg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-          const box = root.querySelector('#qr');
-          if (box) {
-            box.innerHTML = qrSvg;
-            root.querySelector('[data-action="qr-download"]').disabled = false;
-          }
-        }).catch(() => {
-          const box = root.querySelector('#qr');
-          if (box) box.textContent = 'QR недоступен';
-        });
-      },
-      actions: {
-        'native-share': () => navigator.share({ title: state.data.profile.title, text, url }).catch(() => {}),
-        'qr-download': downloadQR,
-      },
-    });
-  }
-
-  function downloadQR() {
-    if (!qrSvg) return;
-    const img = new Image();
-    img.onload = () => {
-      const size = 720;
-      const pad = 48;
-      const c = document.createElement('canvas');
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, size, size);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
-      c.toBlob((blob) => {
-        if (!blob) return;
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'wishlist-qr.png';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      }, 'image/png');
-    };
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`;
+  // The phone's own share sheet (Telegram, WhatsApp, Messages…); elsewhere the link is copied.
+  async function shareLink(url = siteUrl(), title = state.data?.profile.title || 'Мой вишлист') {
+    if (dlg.open && dlg.classList.contains('modal--menu')) closeModal();
+    if (state.owner && state.dirty) toast('Гости увидят изменения только после сохранения');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    copyText(url, 'Ссылка скопирована');
   }
 
   // ===================================================================
@@ -1406,14 +1143,13 @@
     const isNew = !existing;
     const w = existing ? { ...existing } : normWish({ title: 'x', priority: 2, emoji: '🎁', currency: '' });
     if (isNew) w.title = '';
-    const cats = allCategories();
     const cur = w.currency || state.data.profile.currency;
     let pending = null; // { blob, dataUrl } selected photo, uploaded on save
 
     const preview = () => {
       const src = pending ? pending.dataUrl : imgSrc(dlg.querySelector('#fImage')?.value || '');
       const emoji = dlg.querySelector('input[name="emoji"]')?.value || '🎁';
-      setHTML(dlg.querySelector('#imgPreview'), html`<span aria-hidden="true">${emoji}</span>${src ? html`<img src="${src}" alt="" referrerpolicy="no-referrer" data-fallback>` : ''}`);
+      setHTML(dlg.querySelector('#imgPreview'), html`${src ? html`<img src="${src}" alt="" referrerpolicy="no-referrer" data-fallback>` : ''}<span class="emoji" aria-hidden="true">${emoji}</span>`);
     };
     const msg = (text, kind = 'info') => {
       const el = dlg.querySelector('#editorMsg');
@@ -1457,18 +1193,13 @@
             </div>
           </div>
           <div class="field">
-            <label for="fCat">Категория</label>
-            <input class="input" id="fCat" name="category" list="catList" maxlength="40" autocomplete="off" placeholder="Например: Гаджеты" value="${w.category}">
-            <datalist id="catList">${cats.map((c) => html`<option value="${c}"></option>`)}</datalist>
-          </div>
-          <div class="field">
             <label for="fNote">Комментарий</label>
             <textarea class="textarea" id="fNote" name="note" maxlength="600" placeholder="Размер, цвет, модель — всё, что поможет выбрать правильно">${w.note}</textarea>
           </div>
           <div class="field">
             <span class="field__label">Картинка</span>
             <div class="image-editor">
-              <div class="image-preview media-bg pal-${palette(w)}" id="imgPreview"></div>
+              <div class="image-preview" id="imgPreview"></div>
               <div class="image-editor__controls">
                 <input class="input" id="fImage" name="image" autocomplete="off" placeholder="Ссылка на картинку (https://…)" value="${w.image}">
                 <div class="image-editor__btns">
@@ -1482,7 +1213,7 @@
             </div>
           </div>
           <label class="check"><input type="checkbox" name="group" ${w.group ? raw('checked') : ''}><span>Можно скинуться вместе<small>Для дорогих подарков: гости смогут объединиться</small></span></label>
-          <label class="check"><input type="checkbox" name="hidden" ${w.hidden ? raw('checked') : ''}><span>Черновик<small>Не показывать гостям, пока не решу</small></span></label>
+          <label class="check"><input type="checkbox" name="hidden" ${w.hidden ? raw('checked') : ''}><span>Скрыть от гостей<small>Пока не решу — вижу только я</small></span></label>
         </div></div>
         <div class="modal__foot">
           ${isNew ? '' : html`<button class="btn btn--danger spacer" type="button" data-action="del" data-id="${w.id}">${I.trash} Удалить</button>`}
@@ -1579,7 +1310,6 @@
           price,
           currency: String(fd.get('currency') || ''),
           priority: Number(fd.get('priority') || 2),
-          category: String(fd.get('category') || ''),
           note: String(fd.get('note') || ''),
           image,
           emoji: String(fd.get('emoji') || '🎁'),
@@ -1588,12 +1318,11 @@
           demo: false,
         });
         if (next.currency === state.data.profile.currency) next.currency = '';
-        if (next.category && !state.data.categories.includes(next.category)) state.data.categories.push(next.category);
         if (isNew) state.data.wishes.unshift(next);
         else state.data.wishes = state.data.wishes.map((x) => (x.id === next.id ? next : x));
         closeModal();
         markDirty();
-        toast(isNew ? 'Желание добавлено ✨ Не забудьте сохранить' : 'Изменения внесены. Не забудьте сохранить');
+        toast(isNew ? 'Желание добавлено ✨' : 'Изменения внесены');
       },
     });
   }
@@ -1650,7 +1379,13 @@
     if (j < 0 || j >= arr.length) return;
     [arr[i], arr[j]] = [arr[j], arr[i]];
     markDirty();
-    requestAnimationFrame(() => $(`.card[data-id="${id}"] [data-action="${dir < 0 ? 'up' : 'down'}"]`)?.focus());
+    // The arrows live in the open wish card: refresh "place N of M" without re-opening it.
+    const row = dlg.open && dlg.querySelector('.order-row');
+    if (row) {
+      setHTML(row, orderRowHTML(findWish(id)));
+      const same = row.querySelector(`[data-action="${dir < 0 ? 'up' : 'down'}"]`);
+      (same && !same.disabled ? same : row.querySelector('button:not([disabled])'))?.focus();
+    }
   }
 
   async function clearDemo() {
@@ -1678,7 +1413,7 @@
     const p = state.data.profile;
     const ev = p.event || { title: '', emoji: '🎉', date: '', yearly: true };
     openModal(html`
-      <div class="modal__head"><h2 class="modal__title" id="modalTitle">Профиль и праздник</h2>${closeBtn()}</div>
+      <div class="modal__head"><h2 class="modal__title" id="modalTitle">Профиль</h2>${closeBtn()}</div>
       <form class="modal-form" novalidate>
         <div class="modal__scroll"><div class="modal__body form">
           <div class="field-row">
@@ -1688,6 +1423,7 @@
           <div class="field">
             <label for="pBio">Пара слов для гостей</label>
             <textarea class="textarea" id="pBio" name="bio" maxlength="600" placeholder="Например: буду рад(а) любому подарку из списка 🙂">${p.bio}</textarea>
+            <p class="field__hint">Имя, эти слова, праздник и подсказки гости увидят, если нажмут на аватар.</p>
           </div>
           <div class="field-row">
             <div class="field"><label for="pAvatar">Аватар — эмодзи или ссылка на фото</label><input class="input" id="pAvatar" name="avatar" maxlength="300" value="${p.avatar}" placeholder="🎁"></div>
@@ -1715,11 +1451,6 @@
               <button class="btn btn--soft btn--sm" type="button" data-action="hint-add">${I.plus} Добавить</button>
               ${HINT_SUGGESTIONS.map((s) => html`<button class="btn btn--ghost btn--sm" type="button" data-action="hint-quick" data-label="${s}">+ ${s}</button>`)}
             </div>
-          </div>
-
-          <div class="field">
-            <label for="pCats">Категории — по одной на строку</label>
-            <textarea class="textarea" id="pCats" name="cats" placeholder="Гаджеты&#10;Дом&#10;Книги">${state.data.categories.join('\n')}</textarea>
           </div>
         </div></div>
         <div class="modal__foot">
@@ -1764,13 +1495,11 @@
             event: evDate ? { title: evTitle || 'Праздник', emoji: fd.get('evEmoji'), date: evDate, yearly: fd.get('evYearly') === 'on' } : null,
             hints: labels.map((label, i) => ({ label, value: values[i] })),
           },
-          categories: String(fd.get('cats') || '').split(/\n|,/).map((s) => s.trim()).filter(Boolean),
         });
         state.data.profile = next.profile;
-        state.data.categories = next.categories;
         closeModal();
         markDirty();
-        toast('Профиль обновлён. Не забудьте сохранить');
+        toast('Профиль обновлён');
       },
     });
   }
@@ -1841,7 +1570,7 @@
 
         <section class="settings-section">
           <h3>🤫 Сюрприз</h3>
-          <p>Пока вы в режиме владельца, брони гостей скрыты — вы не узнаете, кто и что подарит. Переключатель действует до перезагрузки страницы.</p>
+          <p>Пока вы в режиме редактирования, брони гостей скрыты — вы не узнаете, кто и что подарит. Переключатель действует до перезагрузки страницы.</p>
           <label class="switch"><input type="checkbox" id="spoilerSwitch" ${state.spoilers ? raw('checked') : ''}><span class="switch__track"></span>Показывать мне брони гостей</label>
         </section>
 
@@ -1856,7 +1585,7 @@
         </section>
 
         <section class="settings-section">
-          <button class="btn btn--ghost btn--sm" type="button" data-action="owner-exit">Выйти из режима владельца</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="owner-exit">Выйти из режима редактирования</button>
         </section>
       </div></div>`, {
       cls: 'modal--wide',
@@ -1887,7 +1616,7 @@
             state.data = next;
             closeModal();
             markDirty();
-            toast('Данные загружены. Не забудьте сохранить');
+            toast('Данные загружены');
           } catch {
             toast('Это не похоже на файл вишлиста', 'err');
           }
@@ -1986,62 +1715,29 @@
   // ===================================================================
 
   async function askOwner() {
-    const ok = await confirmDialog('В режиме владельца можно добавлять и редактировать желания. Брони гостей будут скрыты, чтобы не испортить сюрприз.', { title: 'Это ваш вишлист?', ok: 'Да, я владелец', cancel: 'Нет, я гость' });
+    const ok = await confirmDialog('Здесь можно добавлять и менять желания. Брони гостей будут скрыты, чтобы не испортить сюрприз.', { title: 'Это ваш вишлист?', ok: 'Да, мой', cancel: 'Нет' });
     if (!ok) return;
     state.owner = true;
     state.spoilers = false;
     store.set('owner', '1');
     clearInterval(state.pollTimer);
     state.res = {};
-    resetFilters(false);
+    closeModal();
     await boot();
-    toast('Режим владельца включён ✏️');
+    toast('Режим редактирования включён ✏️');
   }
 
   async function exitOwner() {
     if (state.dirty) {
-      const ok = await confirmDialog('Есть несохранённые изменения. Они останутся черновиком в этом браузере, но гости их не увидят.', { title: 'Выйти из режима владельца?', ok: 'Выйти', cancel: 'Остаться' });
+      const ok = await confirmDialog('Есть несохранённые изменения. Они останутся черновиком на этом устройстве, но гости их не увидят.', { title: 'Выйти из редактирования?', ok: 'Выйти', cancel: 'Остаться' });
       if (!ok) return;
     }
     state.owner = false;
     state.spoilers = false;
     store.set('owner', null);
     closeModal();
-    resetFilters(false);
     await boot();
-    toast('Теперь вы видите вишлист как гость');
-  }
-
-  function resetFilters(render = true) {
-    state.f = { q: '', cat: 'all', price: 'any', free: false, sort: 'manual' };
-    const q = $('#q');
-    if (q) q.value = '';
-    if (render && state.data) { renderToolbar(); renderGrid(); }
-  }
-
-  // ===================================================================
-  // Theme
-  // ===================================================================
-
-  function currentTheme() {
-    const t = document.documentElement.getAttribute('data-theme');
-    if (t === 'light' || t === 'dark') return t;
-    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  function updateThemeIcon() {
-    const b = $('#themeBtn');
-    if (!b) return;
-    const dark = currentTheme() === 'dark';
-    setHTML(b, dark ? I.sun : I.moon);
-    b.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
-    b.title = dark ? 'Светлая тема' : 'Тёмная тема';
-  }
-  function toggleTheme() {
-    const t = currentTheme() === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('wl-theme', t); } catch { /* ignore */ }
-    $$('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', t === 'dark' ? '#14110e' : '#fbf7f2'));
-    updateThemeIcon();
+    toast('Теперь вы видите список как гость');
   }
 
   // ===================================================================
@@ -2049,21 +1745,16 @@
   // ===================================================================
 
   const ACTIONS = {
-    share: () => openShare(),
-    theme: toggleTheme,
+    share: () => shareLink(),
+    menu: () => (state.owner ? openOwnerMenu() : openAbout()),
+    'to-top': () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     'owner-toggle': () => (state.owner ? exitOwner() : askOwner()),
     'owner-exit': () => exitOwner(),
-    'howto-hide': () => { store.set('howto-hidden', '1'); renderHowto(); },
     close: () => closeModal(),
-    open: (el) => openDetail(el.dataset.id),
-    reserve: (el) => openDetail(el.dataset.id, { focus: 'reserve' }),
     unreserve: (el) => unreserve(el.dataset.id),
     'res-clear': (el) => clearReservation(el.dataset.id),
     'res-retry': async () => { await refreshReservations(); renderAll(); },
-    'share-wish': (el) => copyText(wishUrl(el.dataset.id), 'Ссылка на желание скопирована'),
-    copy: (el) => copyText(el.dataset.text, 'Ссылка скопирована'),
-    cat: (el) => { state.f.cat = el.dataset.cat; renderToolbar(); renderGrid(); },
-    'reset-filters': () => resetFilters(),
+    'share-wish': (el) => shareLink(wishUrl(el.dataset.id), findWish(el.dataset.id)?.title),
     'retry-load': () => boot(),
     add: () => openEditor(null),
     edit: (el) => openEditor(el.dataset.id),
@@ -2074,7 +1765,6 @@
     down: (el) => moveWish(el.dataset.id, 1),
     profile: () => openProfile(),
     settings: () => openSettings(),
-    'settings-firebase': () => openSettings('firebase'),
     save: () => save(),
     'clear-demo': () => clearDemo(),
     'draft-restore': () => {
@@ -2112,21 +1802,83 @@
     if (t && t.tagName === 'IMG' && t.hasAttribute('data-fallback')) t.remove();
   }, true);
 
-  let searchTimer;
-  $('#q').addEventListener('input', (e) => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { state.f.q = e.target.value; renderGrid(); }, 120);
-  });
-  $('#sort').addEventListener('change', (e) => { state.f.sort = e.target.value; renderGrid(); });
-  $('#price').addEventListener('change', (e) => { state.f.price = e.target.value; renderGrid(); });
-  $('#free').addEventListener('change', (e) => { state.f.free = e.target.checked; renderGrid(); });
+  // A home-screen app has no pull-to-refresh: fetch fresh data when it comes back to the foreground.
+  let loadedAt = 0;
+  async function softRefresh() {
+    if (!state.data || state.dirty || state.saving || dlg.open || $('#confirm').open) return;
+    if (Date.now() - loadedAt < 60000) return;
+    loadedAt = Date.now();
+    try {
+      const remote = normalize(await fetchData());
+      if (remote.updatedAt === state.base || state.dirty || dlg.open) return;
+      state.base = remote.updatedAt;
+      state.data = remote;
+      applyDraft();
+      renderAll();
+    } catch { /* offline: keep what is on screen */ }
+  }
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollNow(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollNow(); softRefresh(); } });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) softRefresh(); });
   window.addEventListener('beforeunload', (e) => {
     if (state.owner && state.dirty) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('hashchange', route);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', updateThemeIcon);
+
+  // iOS-style: a compact title bar fades in once the large title scrolls away.
+  if ('IntersectionObserver' in window) {
+    const bar = $('#navbar');
+    new IntersectionObserver(([e]) => {
+      bar.classList.toggle('is-shown', !e.isIntersecting && e.boundingClientRect.top < 0);
+    }, { rootMargin: '-48px 0px 0px 0px' }).observe($('#topTitle'));
+  }
+
+  // Phones: pull a sheet down to close it, like in iOS apps.
+  // Only the wish card and the menus; forms are never dismissed by an accidental swipe.
+  (() => {
+    let d = null;
+    const canDrag = () => dlg.matches('.modal--detail, .modal--menu') && matchMedia('(max-width: 560px)').matches;
+    dlg.addEventListener('touchstart', (e) => {
+      d = null;
+      if (e.touches.length !== 1 || !canDrag() || e.target.closest('input, textarea, select')) return;
+      d = { y0: e.touches[0].clientY, dy: 0, on: false, v: 0, lastY: e.touches[0].clientY, lastT: e.timeStamp, sc: dlg.querySelector('.modal__scroll') };
+    }, { passive: true });
+    dlg.addEventListener('touchmove', (e) => {
+      if (!d) return;
+      const y = e.touches[0].clientY;
+      if (!d.on) {
+        const dy = y - d.y0;
+        if ((d.sc && d.sc.scrollTop > 0) || dy < -6) { d = null; return; } // the user is scrolling the content
+        if (dy < 10) return;
+        d.on = true;
+        d.y0 = y;
+        dlg.classList.remove('is-releasing');
+        dlg.classList.add('is-dragging');
+      }
+      e.preventDefault();
+      d.v = (y - d.lastY) / Math.max(1, e.timeStamp - d.lastT);
+      d.lastY = y;
+      d.lastT = e.timeStamp;
+      d.dy = Math.max(0, y - d.y0);
+      dlg.style.transform = `translateY(${d.dy}px)`;
+    }, { passive: false });
+    const end = () => {
+      const s = d;
+      d = null;
+      if (!s || !s.on) return;
+      dlg.classList.remove('is-dragging');
+      dlg.classList.add('is-releasing');
+      if (s.dy > Math.min(160, dlg.offsetHeight * 0.3) || (s.dy > 40 && s.v > 0.5)) {
+        dlg.style.transform = 'translateY(100%)';
+        setTimeout(closeModal, 220);
+      } else {
+        dlg.style.transform = '';
+        setTimeout(() => dlg.classList.remove('is-releasing'), 260);
+      }
+    };
+    dlg.addEventListener('touchend', end);
+    dlg.addEventListener('touchcancel', end);
+  })();
 
   function route() {
     if (!state.data) return;
@@ -2160,6 +1912,7 @@
     if (!state.data) renderSkeleton();
     try {
       const remote = normalize(await fetchData());
+      loadedAt = Date.now();
       state.base = remote.updatedAt;
       state.data = remote;
       applyDraft();
@@ -2178,6 +1931,5 @@
     startPolling();
   }
 
-  updateThemeIcon();
   boot().then(route);
 })();
